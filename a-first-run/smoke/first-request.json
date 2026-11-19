@@ -1,0 +1,12 @@
+{
+  "model": "Qwen/Qwen3-0.6B",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Reply with exactly MINI_SGLANG_OK. /no_think"
+    }
+  ],
+  "temperature": 0,
+  "max_tokens": 64,
+  "stream": false
+}
