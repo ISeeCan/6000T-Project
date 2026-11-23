@@ -1,0 +1,433 @@
+diff --git a/python/minisgl/scheduler/config.py b/python/minisgl/scheduler/config.py
+index 52a799f5d05d858a62618040b06d846cb169fc4b..e643ab2138b1ed713f0255634fecb8838c6a2f98 100644
+--- a/python/minisgl/scheduler/config.py
++++ b/python/minisgl/scheduler/config.py
+@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
+ 
+ from minisgl.engine import EngineConfig
+ 
++from .policy import validate_schedule_policy
++
+ 
+ def _get_pid_suffix() -> str:
+     import os
+@@ -20,6 +22,13 @@ class SchedulerConfig(EngineConfig):
+     # networking config
+     _unique_suffix: str = field(default_factory=_get_pid_suffix)
+ 
++    schedule_policy: str = "prefill_first"
++    prefill_quota: int | None = None
++    metrics_output: str | None = None
++
++    def __post_init__(self) -> None:
++        validate_schedule_policy(self.schedule_policy, self.prefill_quota)
++
+     @property
+     def zmq_backend_addr(self) -> str:
+         return "ipc:///tmp/minisgl_0" + self._unique_suffix
+diff --git a/python/minisgl/scheduler/metrics.py b/python/minisgl/scheduler/metrics.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..5b23f68c15237541400897849df270a7a9e1adb7
+--- /dev/null
++++ b/python/minisgl/scheduler/metrics.py
+@@ -0,0 +1,135 @@
++from __future__ import annotations
++
++import json
++from dataclasses import dataclass
++from pathlib import Path
++
++
++@dataclass
++class RequestTiming:
++    input_tokens: int
++    enqueue_ts_ns: int
++    first_prefill_ts_ns: int | None = None
++    cached_tokens: int = 0
++    first_token_ts_ns: int | None = None
++    last_token_ts_ns: int | None = None
++    output_tokens: int = 0
++    max_gap_ns: int = 0
++    gap_sum_ns: int = 0
++
++
++class SchedulerMetrics:
++    """Version 1 server metrics. Only the primary scheduler rank writes this file."""
++
++    def __init__(self, output: str, header: dict[str, object]) -> None:
++        path = Path(output)
++        path.parent.mkdir(parents=True, exist_ok=True)
++        self._file = path.open("w", encoding="utf-8", newline="\n")
++        self._records: list[dict[str, object]] = []
++        self._requests: dict[int, RequestTiming] = {}
++        self._step_idx = 0
++        self._emit({"event": "run_header", "schema_version": 1, **header})
++        self.flush()
++
++    def enqueue(self, uid: int, input_tokens: int, ts_ns: int) -> None:
++        self._requests[uid] = RequestTiming(input_tokens, ts_ns)
++
++    def first_prefill(self, uid: int, cached_tokens: int, ts_ns: int) -> None:
++        timing = self._requests.get(uid)
++        if timing is not None and timing.first_prefill_ts_ns is None:
++            timing.first_prefill_ts_ns = ts_ns
++            timing.cached_tokens = cached_tokens
++
++    def observe_token(self, uid: int, ts_ns: int, *, finished: bool) -> None:
++        timing = self._requests.get(uid)
++        if timing is None:
++            return  # A previous completion or abort already emitted the summary.
++        if timing.last_token_ts_ns is None:
++            timing.first_token_ts_ns = ts_ns
++        else:
++            gap = ts_ns - timing.last_token_ts_ns
++            timing.gap_sum_ns += gap
++            timing.max_gap_ns = max(timing.max_gap_ns, gap)
++        timing.last_token_ts_ns = ts_ns
++        timing.output_tokens += 1
++        if finished:
++            self._finish(uid, "finished", ts_ns)
++
++    def abort(self, uid: int, ts_ns: int) -> None:
++        self._finish(uid, "aborted", ts_ns)
++
++    def _finish(self, uid: int, status: str, ts_ns: int) -> None:
++        timing = self._requests.pop(uid, None)
++        if timing is None:
++            return
++        gaps = max(0, timing.output_tokens - 1)
++        wait_ns = (
++            None
++            if timing.first_prefill_ts_ns is None
++            else timing.first_prefill_ts_ns - timing.enqueue_ts_ns
++        )
++        self._emit(
++            {
++                "event": "request_summary",
++                "uid": uid,
++                "status": status,
++                "input_tokens": timing.input_tokens,
++                "output_tokens": timing.output_tokens,
++                "max_token_gap_ms": timing.max_gap_ns / 1e6 if gaps else None,
++                "mean_token_gap_ms": timing.gap_sum_ns / (gaps * 1e6) if gaps else None,
++                "num_token_gaps": gaps,
++                "enqueue_ts_ns": timing.enqueue_ts_ns,
++                "first_prefill_ts_ns": timing.first_prefill_ts_ns,
++                "first_token_ts_ns": timing.first_token_ts_ns,
++                "finish_ts_ns": ts_ns,
++                "queue_wait_ms": wait_ns / 1e6 if wait_ns is not None else None,
++                "cached_tokens": timing.cached_tokens,
++            }
++        )
++
++    def scheduler_step(
++        self,
++        *,
++        ts_ns: int,
++        phase: str,
++        batch_size: int,
++        batch_tokens: int,
++        prefill_queue_len: int,
++        decode_running_len: int,
++        consec_prefill_count: int,
++        fallback: bool,
++    ) -> None:
++        self._step_idx += 1
++        self._emit(
++            {
++                "event": "scheduler_step",
++                "step_idx": self._step_idx,
++                "ts_ns": ts_ns,
++                "phase": phase,
++                "batch_size": batch_size,
++                "batch_tokens": batch_tokens,
++                "prefill_queue_len": prefill_queue_len,
++                "decode_running_len": decode_running_len,
++                "consec_prefill_count": consec_prefill_count,
++                "fallback": fallback,
++            }
++        )
++
++    def _emit(self, event: dict[str, object]) -> None:
++        self._records.append(event)
++        # Bound memory even if a long open-loop run never reaches idle.
++        if len(self._records) >= 4096:
++            self.flush()
++
++    def flush(self) -> None:
++        if self._records:
++            lines = "".join(json.dumps(row, separators=(",", ":")) + "\n" for row in self._records)
++            self._file.write(lines)
++            self._file.flush()
++            self._records.clear()
++
++    def close(self) -> None:
++        try:
++            self.flush()
++        finally:
++            self._file.close()
+diff --git a/python/minisgl/scheduler/policy.py b/python/minisgl/scheduler/policy.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..65778e152ef8f7925c63b4a17c639115adb5c9f5
+--- /dev/null
++++ b/python/minisgl/scheduler/policy.py
+@@ -0,0 +1,62 @@
++from __future__ import annotations
++
++from dataclasses import dataclass, field
++from typing import Callable, TypeVar
++
++SCHEDULE_POLICIES = ("prefill_first", "quota", "decode_first")
++BatchT = TypeVar("BatchT")
++
++
++def validate_schedule_policy(name: str, prefill_quota: int | None) -> None:
++    if name not in SCHEDULE_POLICIES:
++        raise ValueError(f"Unknown schedule policy: {name}")
++    if name == "quota":
++        if type(prefill_quota) is not int or prefill_quota < 1:
++            raise ValueError("--schedule-policy quota requires --prefill-quota >= 1")
++    elif prefill_quota is not None:
++        raise ValueError("--prefill-quota is only valid with --schedule-policy quota")
++
++
++@dataclass
++class PhasePolicy:
++    """Choose one batch while leaving admission and resource allocation to the managers."""
++
++    name: str
++    prefill_quota: int | None
++    consecutive_prefills: int = field(init=False, default=0)
++
++    def __post_init__(self) -> None:
++        validate_schedule_policy(self.name, self.prefill_quota)
++
++    def select(
++        self,
++        prefill: Callable[[], BatchT | None],
++        decode: Callable[[], BatchT | None],
++        *,
++        prefill_runnable: bool,
++        decode_runnable: bool,
++    ) -> tuple[BatchT | None, bool]:
++        """Return the selected batch and whether a runnable first choice failed."""
++        if not decode_runnable:
++            self.consecutive_prefills = 0
++
++        quota_reached = (
++            self.prefill_quota is not None and self.consecutive_prefills >= self.prefill_quota
++        )
++        if decode_runnable and (not prefill_runnable or self.name == "decode_first" or quota_reached):
++            if (batch := decode()) is not None:
++                self.consecutive_prefills = 0
++                return batch, False
++            batch = prefill() if prefill_runnable else None
++            # Retain the quota when decode was blocked so the next step tries it again.
++            return batch, batch is not None
++
++        if prefill_runnable and (batch := prefill()) is not None:
++            if decode_runnable:
++                self.consecutive_prefills += 1
++            return batch, False
++
++        batch = decode() if decode_runnable else None
++        if batch is not None:
++            self.consecutive_prefills = 0
++        return batch, batch is not None and prefill_runnable
+diff --git a/python/minisgl/scheduler/scheduler.py b/python/minisgl/scheduler/scheduler.py
+index d0c08d836764174b577ae75807e08925aa1bedb4..c2494efcfa9d0a5a8f1b617fb63aa53bdc97ff45 100644
+--- a/python/minisgl/scheduler/scheduler.py
++++ b/python/minisgl/scheduler/scheduler.py
+@@ -1,5 +1,6 @@
+ from __future__ import annotations
+ 
++from time import perf_counter_ns
+ from typing import TYPE_CHECKING, List, NamedTuple, NoReturn, Set, Tuple, TypeAlias
+ 
+ import torch
+@@ -19,6 +20,8 @@ from .cache import CacheManager
+ from .config import SchedulerConfig
+ from .decode import DecodeManager
+ from .io import SchedulerIOMixin
++from .metrics import SchedulerMetrics
++from .policy import PhasePolicy
+ from .prefill import ChunkedReq, PrefillManager
+ from .table import TableManager
+ 
+@@ -70,14 +73,35 @@ class Scheduler(SchedulerIOMixin):
+         self.eos_token_id = self.tokenizer.eos_token_id
+         self.token_pool = self.table_manager.token_pool
+         self.prefill_budget = config.max_extend_tokens
+-        # self.config = config
++        self.phase_policy = PhasePolicy(config.schedule_policy, config.prefill_quota)
+ 
+         # Initialize the I/O mixin
+         super().__init__(config, self.engine.tp_cpu_group)
++        self.metrics = None
++        if config.metrics_output is not None and config.tp_info.is_primary():
++            self.metrics = SchedulerMetrics(
++                config.metrics_output,
++                {
++                    "model_path": config.model_path,
++                    "schedule_policy": config.schedule_policy,
++                    "prefill_quota": config.prefill_quota,
++                    "policy_params": (
++                        {} if config.prefill_quota is None else {"prefill_quota": config.prefill_quota}
++                    ),
++                    "max_extend_tokens": config.max_extend_tokens,
++                    "max_running_req": config.max_running_req,
++                    "max_seq_len_override": config.max_seq_len_override,
++                    "num_page_override": config.num_page_override,
++                    "cache_type": config.cache_type,
++                    "overlap_scheduling": not ENV.DISABLE_OVERLAP_SCHEDULING,
++                },
++            )
+ 
+     def run_when_idle(self) -> None:
+         """Called when the scheduler is idle to perform background tasks."""
+         logger.info_rank0("Scheduler is idle, waiting for new reqs...")
++        if self.metrics is not None:
++            self.metrics.flush()
+         self.cache_manager.check_integrity()
+ 
+     def overlap_loop(self, last_data: ForwardData | None) -> ForwardData | None:
+@@ -131,9 +155,13 @@ class Scheduler(SchedulerIOMixin):
+                 data = self.overlap_loop(data)
+ 
+     def shutdown(self) -> None:
+-        torch.cuda.synchronize(self.device)
+-        self.sync_all_ranks()
+-        self.engine.shutdown()
++        try:
++            torch.cuda.synchronize(self.device)
++            self.sync_all_ranks()
++            self.engine.shutdown()
++        finally:
++            if self.metrics is not None:
++                self.metrics.close()
+ 
+     def _process_last_data(self, last_data: ForwardData | None) -> None:
+         if last_data is None:
+@@ -141,6 +169,7 @@ class Scheduler(SchedulerIOMixin):
+ 
+         batch, (_, next_tokens_cpu, copy_done) = last_data[0].batch, last_data[1]
+         copy_done.synchronize()
++        ready_ns = perf_counter_ns() if self.metrics is not None else 0
+         reply: List[DetokenizeMsg] = []
+         new_finished_reqs: Set[Req] = set()
+         with self.cache_manager.lazy_free_region():
+@@ -154,6 +183,8 @@ class Scheduler(SchedulerIOMixin):
+                 if not req.sampling_params.ignore_eos:
+                     finished |= next_token == self.eos_token_id
+                 reply.append(DetokenizeMsg(uid=req.uid, next_token=next_token, finished=finished))
++                if self.metrics is not None:
++                    self.metrics.observe_token(req.uid, ready_ns, finished=finished)
+ 
+                 # NOTE: overlap scheduling may make the request freed twice, skip second free
+                 if finished and req not in self.finished_reqs:
+@@ -187,12 +218,16 @@ class Scheduler(SchedulerIOMixin):
+                     f"Adjust max_tokens to {max_output_len} for request {msg.uid}."
+                 )
+             self.prefill_manager.add_one_req(msg)
++            if self.metrics is not None:
++                self.metrics.enqueue(msg.uid, input_len, perf_counter_ns())
+         elif isinstance(msg, AbortBackendMsg):
+             logger.debug_rank0("Aborting request %d", msg.uid)
+             req_to_free = self.prefill_manager.abort_req(msg.uid)
+             req_to_free = req_to_free or self.decode_manager.abort_req(msg.uid)
+             if req_to_free is not None:
+                 self._free_req_resources(req_to_free)
++            if self.metrics is not None:
++                self.metrics.abort(msg.uid, perf_counter_ns())
+         else:
+             logger.error(f"Unknown message type: {type(msg)}")
+             raise NotImplementedError
+@@ -217,12 +252,35 @@ class Scheduler(SchedulerIOMixin):
+         )
+ 
+     def _schedule_next_batch(self) -> ForwardInput | None:
+-        # TODO: support other policies: e.g. DECODE first
+-        batch = (
+-            self.prefill_manager.schedule_next_batch(self.prefill_budget)
+-            or self.decode_manager.schedule_next_batch()
++        metrics = self.metrics
++        if metrics is not None:
++            prefill_queue_len = len(self.prefill_manager.pending_list)
++            decode_running_len = len(self.decode_manager.running_reqs)
++
++        batch, fallback = self.phase_policy.select(
++            lambda: self.prefill_manager.schedule_next_batch(self.prefill_budget),
++            self.decode_manager.schedule_next_batch,
++            prefill_runnable=self.prefill_manager.runnable,
++            decode_runnable=self.decode_manager.runnable,
+         )
+-        return self._prepare_batch(batch) if batch else None
++        if batch is None:
++            return None
++        if metrics is not None:
++            ts_ns = perf_counter_ns()
++            metrics.scheduler_step(
++                ts_ns=ts_ns,
++                phase=batch.phase,
++                batch_size=batch.size,
++                batch_tokens=sum(req.extend_len for req in batch.reqs),
++                prefill_queue_len=prefill_queue_len,
++                decode_running_len=decode_running_len,
++                consec_prefill_count=self.phase_policy.consecutive_prefills,
++                fallback=fallback,
++            )
++            if batch.is_prefill:
++                for req in batch.reqs:
++                    metrics.first_prefill(req.uid, req.cached_len, ts_ns)
++        return self._prepare_batch(batch)
+ 
+     def _forward(self, forward_input: ForwardInput) -> ForwardOutput:
+         batch, sample_args, input_mapping, output_mapping = forward_input
+diff --git a/python/minisgl/server/args.py b/python/minisgl/server/args.py
+index 3ec88f8d2d7001ff0193700764cacba8f26930a8..c9c20b46f1f76bcff4fc6a497b22b73b08978b55 100644
+--- a/python/minisgl/server/args.py
++++ b/python/minisgl/server/args.py
+@@ -8,6 +8,7 @@ from typing import List, Tuple
+ import torch
+ from minisgl.distributed import DistributedInfo
+ from minisgl.scheduler import SchedulerConfig
++from minisgl.scheduler.policy import SCHEDULE_POLICIES, validate_schedule_policy
+ from minisgl.utils import init_logger
+ 
+ 
+@@ -170,6 +171,24 @@ def parse_args(args: List[str], run_shell: bool = False) -> Tuple[ServerArgs, bo
+         help="Chunk Prefill maximum chunk size in tokens.",
+     )
+ 
++    parser.add_argument(
++        "--schedule-policy",
++        choices=SCHEDULE_POLICIES,
++        default=ServerArgs.schedule_policy,
++        help="Policy for choosing between prefill and decode batches.",
++    )
++
++    parser.add_argument(
++        "--prefill-quota",
++        type=int,
++        help="Successful prefill batches allowed while decode is runnable (quota policy only).",
++    )
++
++    parser.add_argument(
++        "--metrics-output",
++        help="Write version 1 scheduler and request metrics to this JSONL path.",
++    )
++
+     parser.add_argument(
+         "--num-pages",
+         dest="num_page_override",
+@@ -225,6 +244,10 @@ def parse_args(args: List[str], run_shell: bool = False) -> Tuple[ServerArgs, bo
+ 
+     # Parse arguments
+     kwargs = parser.parse_args(args).__dict__.copy()
++    try:
++        validate_schedule_policy(kwargs["schedule_policy"], kwargs["prefill_quota"])
++    except ValueError as error:
++        parser.error(str(error))
+ 
+     # resolve some arguments
+     run_shell |= kwargs.pop("shell_mode")
