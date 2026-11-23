@@ -10,16 +10,18 @@ To avoid overlapping edits during parallel development, modules are organized by
 
 ```text
 6000T-Project/
+├── README.md             # Project overview and benchmark module usage
 ├── README-TEAM.md        # Shared interface and experiment specification (this file)
 ├── a-first-run/          # Initial environment snapshot and single-request smoke records
-├── mini-sglang/          # Pinned Mini-SGLang source @ 9a91cfafe (exact path TBD)
+├── patches/              # Scheduler & instrumentation patch for Mini-SGLang @ 9a91cfafe
 ├── benchmark/            # Trace generation, async replay client, local mock, analysis & plotting
 └── experiments/
+    ├── configs/          # Experiment matrix JSON specifications
     ├── traces/           # Frozen input traces shared across all policies
     └── runs/             # Raw outputs archived from formal experiment runs
 ```
 
-> Note: The repository currently does not include the Mini-SGLang source tree (`a-first-run/environment/code-version.txt` pins upstream commit `9a91cfafe754aa85daee49998176275667eb58f2`); final placement (repository root vs. `mini-sglang/` subdirectory) is TBD. Model weights, virtual environments, and large temporary caches are excluded via `.gitignore`.
+> Note: Upstream Mini-SGLang (`9a91cfafe754aa85daee49998176275667eb58f2`) is checked out locally and patched via `patches/quota-scheduler.patch` (see `patches/README.md`). Model weights, virtual environments, local mock demo outputs, and large temporary caches are excluded via `.gitignore`.
 
 ---
 

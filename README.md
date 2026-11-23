@@ -8,7 +8,7 @@ This repository evaluates **prefill–decode phase scheduling policies** in **Mi
 - **Policies Evaluated**: `prefill_first` (baseline), `quota` (`K ∈ {1, 2, 4}`, allowing up to `K` consecutive prefill steps before scheduling one decode step), and `decode_first` (reference).
 - **Workloads**: `Short` and `Mixed` (short + long inputs) replayed from identical frozen request traces under matched server settings, repeated `>= 3` times per configuration, together with an instrumentation overhead check.
 
-> For server CLI flags, `server_metrics.jsonl` schemas, and team integration conventions, see [README-TEAM.md](./README-TEAM.md).
+> For applying the Mini-SGLang scheduler and instrumentation patch (`9a91cfafe`), see [patches/README.md](./patches/README.md). For server CLI flags, `server_metrics.jsonl` schemas, and team integration conventions, see [README-TEAM.md](./README-TEAM.md).
 
 ---
 

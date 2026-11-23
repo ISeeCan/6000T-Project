@@ -239,7 +239,7 @@ def _build_server_launch(
             assert run.quota_k is not None
             cmd.extend(["--prefill-quota", str(run.quota_k)])
     if run.instrumented:
-        cmd.extend(["--metrics-output", str(run.run_dir / "server_metrics.jsonl")])
+        cmd.extend(["--metrics-output", str((run.run_dir / "server_metrics.jsonl").resolve())])
 
     fixed = dict(config.get("fixed_server_config") or {})
     env = os.environ.copy()
