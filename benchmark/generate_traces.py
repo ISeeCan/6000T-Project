@@ -218,7 +218,7 @@ def _assign_classes(count: int, long_ratio: float, rng: random.Random) -> list[s
 def generate_trace_requests(
     *,
     workload: str,
-    seed: int = 42,
+    seed: int = 11,
     arrival_rate_rps: float = 2.0,
     num_requests: int | None = None,
     duration_s: float | None = None,
@@ -489,7 +489,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         type=Path,
         help="Destination JSONL path (sidecar .meta.json is written alongside it).",
     )
-    parser.add_argument("--seed", type=int, default=42, help="Local PRNG seed (default: 42).")
+    parser.add_argument("--seed", type=int, default=11, help="Local PRNG seed (default: 11).")
     parser.add_argument(
         "--arrival-rate-rps",
         type=float,

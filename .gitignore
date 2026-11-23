@@ -23,3 +23,6 @@ Thumbs.db
 *.ckpt
 *.gguf
 .cache/
+
+# Local mock demo outputs
+experiments/mock_demo_runs/
