@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSAA 6000T Team-11 — Mini-SGLang Benchmark Console</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --success: #16a34a;
+      --warn: #d97706;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header.topbar {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 2px solid #1e293b;
+    }
+    .brand { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.2px; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      background: #334155;
+      color: #e2e8f0;
+    }
+    .badge.idle { background: #475569; color: #f8fafc; }
+    .badge.running { background: #2563eb; color: #ffffff; }
+    .badge.succeeded { background: #16a34a; color: #ffffff; }
+    .badge.failed { background: #dc2626; color: #ffffff; }
+    .badge.stopped { background: #d97706; color: #ffffff; }
+
+    nav.tabs {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    nav.tabs button {
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 12px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    nav.tabs button:hover { color: var(--text); }
+    nav.tabs button.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    main { max-width: 1360px; margin: 20px auto; padding: 0 20px 40px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.02rem;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 8px;
+    }
+    .card h3 { margin: 14px 0 8px; font-size: 0.92rem; color: var(--muted); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+    input[type="text"], input[type="number"], select, textarea {
+      font-family: inherit;
+      font-size: 0.88rem;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: #ffffff;
+      color: var(--text);
+    }
+    input:disabled, select:disabled { background: #f1f5f9; color: #94a3b8; }
+    .check-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 6px; }
+    label.check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.86rem; font-weight: 500; cursor: pointer; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+    button.btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.btn:hover:not(:disabled) { background: var(--surface-alt); }
+    button.btn.primary { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    button.btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
+    button.btn.danger { background: var(--danger); border-color: var(--danger); color: #ffffff; }
+    button.btn.danger:hover:not(:disabled) { background: var(--danger-hover); }
+    button.btn.small { padding: 4px 10px; font-size: 0.78rem; }
+    button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.btn.top-btn { background: #1e293b; border-color: #334155; color: #f8fafc; }
+    button.btn.top-btn:hover:not(:disabled) { background: #334155; }
+
+    .status-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      display: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .status-box.ok { display: block; background: #dcfce7; border: 1px solid #86efac; color: #166534; }
+    .status-box.err { display: block; background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 7px 10px; text-align: left; white-space: nowrap; }
+    th { background: var(--surface-alt); font-weight: 700; color: var(--muted); }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    code, pre.mono { font-family: var(--mono); font-size: 0.82rem; }
+
+    pre.console {
+      margin: 0;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      line-height: 1.4;
+      max-height: 340px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    pre.preview {
+      margin: 0;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 10px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      max-height: 240px;
+      overflow: auto;
+      white-space: pre;
+    }
+    .cli-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-top: 8px;
+    }
+    .cli-box code { overflow-x: auto; white-space: nowrap; flex: 1; }
+
+    .audit-banner {
+      padding: 12px 16px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+    }
+    .audit-banner.pass { background: #dcfce7; border-color: #86efac; color: #166534; }
+    .audit-banner.warn { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+    .audit-banner.fail { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+    .audit-details { margin-top: 8px; font-size: 0.82rem; }
+    .audit-details ul { margin: 4px 0 0 18px; padding: 0; }
+
+    .plots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 16px;
+    }
+    .plot-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .plot-card img {
+      width: 100%;
+      height: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      cursor: zoom-in;
+      background: #ffffff;
+    }
+    .plot-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+    .plot-card-header a { font-size: 0.8rem; color: var(--primary); text-decoration: none; }
+    .plot-card-header a:hover { text-decoration: underline; }
+
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.82);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 96vw; max-height: 92vh; border-radius: 6px; background: #ffffff; }
+
+    .trace-select-list {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--surface-alt);
+    }
+    .trace-select-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 8px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      font-size: 0.83rem;
+    }
+    .trace-select-item input[type="text"], .trace-select-item input[type="number"] {
+      padding: 4px 6px;
+      font-size: 0.8rem;
+      width: 96px;
+    }
+    .muted { color: var(--muted); font-size: 0.83rem; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">DSAA 6000T Team-11 — Mini-SGLang Benchmark Console</div>
+    <div class="topbar-right">
+      <span id="jobBadge" class="badge idle">IDLE</span>
+      <span id="jobElapsed" class="muted" style="color:#cbd5e1;"></span>
+      <button id="refreshWorkspaceBtn" class="btn top-btn" type="button">Refresh Workspace</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabNav">
+    <button type="button" class="active" data-tab="traces">1. Trace Generator</button>
+    <button type="button" data-tab="matrix">2. Matrix Config &amp; Runner</button>
+    <button type="button" data-tab="results">3. Audit &amp; Metrics</button>
+    <button type="button" data-tab="plots">4. Plots Gallery</button>
+  </nav>
+
+  <main>
+    <!-- Tab 1: Trace Generator -->
+    <section id="tab-traces" class="tab-panel active">
+      <div class="card">
+        <h2>Generate Frozen Benchmark Trace</h2>
+        <div class="grid-4">
+          <label class="field">Workload
+            <select id="tgWorkload">
+              <option value="mixed" selected>mixed</option>
+              <option value="short">short</option>
+              <option value="warmup">warmup</option>
+              <option value="sanity">sanity</option>
+            </select>
+          </label>
+          <label class="field">Output Filename (.jsonl)
+            <input id="tgOutputName" type="text" value="mixed_rps2.0.jsonl" />
+          </label>
+          <label class="field">Seed
+            <input id="tgSeed" type="number" value="42" />
+          </label>
+          <label class="field">Arrival Rate (req/s)
+            <input id="tgRps" type="number" step="0.1" min="0.01" value="2.0" />
+          </label>
+          <label class="field">Num Requests (optional)
+            <input id="tgNumRequests" type="number" min="1" placeholder="auto if duration set" />
+          </label>
+          <label class="field">Duration (s, optional)
+            <input id="tgDurationS" type="number" step="0.5" min="0.1" value="60" />
+          </label>
+          <label class="field">Long Ratio (0..1)
+            <input id="tgLongRatio" type="number" step="0.05" min="0" max="1" value="0.25" />
+          </label>
+          <label class="field">Max Seq Len Override
+            <input id="tgMaxSeqLen" type="number" min="64" value="2048" />
+          </label>
+          <label class="field">Short Min Input Tokens
+            <input id="tgShortMin" type="number" min="1" value="64" />
+          </label>
+          <label class="field">Short Max Input Tokens
+            <input id="tgShortMax" type="number" min="1" value="128" />
+          </label>
+          <label class="field">Long Min Input Tokens
+            <input id="tgLongMin" type="number" min="1" value="1024" />
+          </label>
+          <label class="field">Long Max Input Tokens
+            <input id="tgLongMax" type="number" min="1" value="1536" />
+          </label>
+          <label class="field">Min Output max_tokens
+            <input id="tgMinOut" type="number" min="1" value="64" />
+          </label>
+          <label class="field">Max Output max_tokens
+            <input id="tgMaxOut" type="number" min="1" value="192" />
+          </label>
+          <label class="field" style="grid-column: span 2;">Tokenizer Path (optional, blank = offline approx)
+            <input id="tgTokenizerPath" type="text" placeholder="e.g. Qwen/Qwen3-0.6B" />
+          </label>
+        </div>
+        <div class="btn-row">
+          <button id="tgGenerateBtn" class="btn primary" type="button">Generate Trace</button>
+        </div>
+        <div id="tgStatusBox" class="status-box"></div>
+      </div>
+
+      <div class="card">
+        <h2>Existing Traces (<code>experiments/traces/</code>)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Filename</th>
+                <th>Workload</th>
+                <th class="num">Requests</th>
+                <th class="num">RPS</th>
+                <th>Tokenizer Mode</th>
+                <th>SHA-256</th>
+              </tr>
+            </thead>
+            <tbody id="tracesTableBody">
+              <tr><td colspan="6" class="muted">No traces found.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Matrix Config & Runner -->
+    <section id="tab-matrix" class="tab-panel">
+      <div class="card">
+        <h2>Matrix Configuration</h2>
+        <div class="grid-3" style="margin-bottom:12px;">
+          <label class="field">Config Filename (.json)
+            <input id="mxConfigName" type="text" value="pilot_mock.json" />
+          </label>
+          <label class="field">Load Saved Config
+            <div style="display:flex; gap:6px;">
+              <select id="mxSavedSelect" style="flex:1;">
+                <option value="">-- select saved config --</option>
+              </select>
+              <button id="mxLoadBtn" class="btn small" type="button">Load</button>
+            </div>
+          </label>
+          <div class="field" style="justify-content:flex-end;">
+            <span class="muted">Quick Preset</span>
+            <button id="mxMockPresetBtn" class="btn" type="button">Quick Mock Demo Preset</button>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          <label class="field">Server Mode
+            <select id="mxFlavor">
+              <option value="mock">Local Mock Server (benchmark.mock_server)</option>
+              <option value="minisgl">Mini-SGLang (RTX 5080)</option>
+            </select>
+          </label>
+          <label class="field">Model Path
+            <input id="mxModelPath" type="text" value="Qwen/Qwen3-0.6B" />
+          </label>
+          <label class="field">Host
+            <input id="mxHost" type="text" value="127.0.0.1" />
+          </label>
+          <label class="field">Port
+            <input id="mxPort" type="number" min="1" max="65535" value="1919" />
+          </label>
+          <label class="field">Output Runs Root
+            <input id="mxOutputRoot" type="text" value="experiments/runs" />
+          </label>
+          <label class="field">GPU Name (optional)
+            <input id="mxGpuName" type="text" value="RTX 5080" />
+          </label>
+          <label class="field">Startup Timeout (s)
+            <input id="mxStartupTimeout" type="number" min="1" step="1" value="120" />
+          </label>
+          <label class="field">Request Timeout (s)
+            <input id="mxReqTimeout" type="number" min="1" step="1" value="120" />
+          </label>
+        </div>
+
+        <h3>Fixed Server Variables</h3>
+        <div class="grid-4">
+          <label class="field">Max Extend / Prefill Tokens
+            <input id="mxMaxExtend" type="number" min="1" value="512" />
+          </label>
+          <label class="field">Max Running Requests
+            <input id="mxMaxRunning" type="number" min="1" value="32" />
+          </label>
+          <label class="field">Max Seq Len Override
+            <input id="mxMaxSeqLen" type="number" min="1" value="2048" />
+          </label>
+          <label class="field">Num Page Override
+            <input id="mxNumPages" type="number" min="1" value="16384" />
+          </label>
+          <label class="field">Cache Type
+            <input id="mxCacheType" type="text" value="radix" />
+          </label>
+          <label class="field">Idle Flush Wait (s)
+            <input id="mxIdleFlushWait" type="number" min="0" step="0.1" value="0.5" />
+          </label>
+          <div class="check-row" style="align-self:end; padding-bottom:6px;">
+            <label class="check"><input id="mxOverlap" type="checkbox" checked />Overlap Scheduling</label>
+          </div>
+        </div>
+
+        <div id="mxMockExtra" class="grid-3" style="margin-top:12px;">
+          <label class="field">Mock Base Prefill (ms)
+            <input id="mxMockPrefillMs" type="number" min="0" step="0.5" value="5.0" />
+          </label>
+          <label class="field">Mock Base Decode (ms)
+            <input id="mxMockDecodeMs" type="number" min="0" step="0.5" value="1.5" />
+          </label>
+          <label class="field">Mock Stall (ms)
+            <input id="mxMockStallMs" type="number" min="0" step="0.5" value="2.0" />
+          </label>
+        </div>
+
+        <div id="mxMinisglExtra" class="grid-2" style="margin-top:12px; display:none;">
+          <label class="field">Extra Server Args (space-separated)
+            <input id="mxExtraArgs" type="text" placeholder="e.g. --dtype bfloat16" />
+          </label>
+          <div class="check-row" style="align-self:end; padding-bottom:6px;">
+            <label class="check"><input id="mxPassPolicyFlags" type="checkbox" checked />Pass Policy CLI Flags (uncheck for unmodified baseline pilot)</label>
+          </div>
+        </div>
+
+        <h3>Matrix Selection</h3>
+        <div class="grid-3">
+          <label class="field">Warmup Trace (optional)
+            <select id="mxWarmupTrace">
+              <option value="">-- none --</option>
+            </select>
+          </label>
+          <label class="field">Repeats per Policy
+            <input id="mxRepeats" type="number" min="1" value="3" />
+          </label>
+          <div class="check-row" style="align-self:end; padding-bottom:6px;">
+            <label class="check"><input id="mxIncludeOverhead" type="checkbox" checked />Include Overhead Check (prefill_first noinst)</label>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <div class="muted" style="font-weight:600; margin-bottom:4px;">Measured Traces (select 1 or more; workload &amp; RPS auto-filled from .meta.json)</div>
+          <div id="mxMeasuredTraces" class="trace-select-list">
+            <span class="muted">No measured traces found. Generate traces in Tab 1 first.</span>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <div class="muted" style="font-weight:600; margin-bottom:4px;">Scheduling Policies</div>
+          <div class="check-row" id="mxPolicyChecks">
+            <label class="check"><input type="checkbox" value="prefill_first" checked />prefill_first</label>
+            <label class="check"><input type="checkbox" value="quota_k1" checked />quota (K=1)</label>
+            <label class="check"><input type="checkbox" value="quota_k2" />quota (K=2)</label>
+            <label class="check"><input type="checkbox" value="quota_k4" />quota (K=4)</label>
+            <label class="check"><input type="checkbox" value="decode_first" />decode_first</label>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-top:12px;">
+          <div class="check-row">
+            <label class="check"><input id="mxResume" type="checkbox" />Resume (--resume)</label>
+            <label class="check"><input id="mxAutoAnalyze" type="checkbox" checked />Auto Analyze &amp; Plot</label>
+          </div>
+          <label class="field">Filter Workload (optional)
+            <input id="mxOnlyWorkload" type="text" placeholder="all workloads" />
+          </label>
+          <label class="field">Filter Policy (optional)
+            <input id="mxOnlyPolicy" type="text" placeholder="e.g. quota_k1" />
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button id="mxSaveBtn" class="btn" type="button">Save Config</button>
+          <button id="mxDryRunBtn" class="btn" type="button">Dry Run</button>
+          <button id="mxStartBtn" class="btn primary" type="button">Start Matrix Run</button>
+          <button id="mxStopBtn" class="btn danger" type="button" disabled>Stop Job</button>
+        </div>
+        <div id="mxStatusBox" class="status-box"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>JSON Config Preview &amp; Equivalent CLI</h2>
+          <pre id="mxJsonPreview" class="preview">{}</pre>
+          <div class="cli-box">
+            <code id="mxCliPreview">python -m benchmark.run_matrix --config experiments/configs/pilot_mock.json</code>
+            <button id="mxCopyCliBtn" class="btn small" type="button">Copy</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Live Job Console</h2>
+          <div id="jobMetaLine" class="muted" style="margin-bottom:8px;">No job executed yet.</div>
+          <pre id="jobConsole" class="console">Waiting for job...</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Audit & Metrics -->
+    <section id="tab-results" class="tab-panel">
+      <div class="card">
+        <h2>Audit &amp; Metrics Controls</h2>
+        <div class="grid-4">
+          <label class="field">Runs Directory
+            <input id="resRunsDir" type="text" value="experiments/runs" />
+          </label>
+          <label class="field">Analysis Output Directory
+            <input id="resAnalysisDir" type="text" value="experiments/analysis" />
+          </label>
+          <div class="check-row" style="align-self:end; padding-bottom:6px;">
+            <label class="check"><input id="resStrict" type="checkbox" />Strict Audit (--strict)</label>
+          </div>
+          <div class="btn-row" style="align-self:end; margin-top:0;">
+            <button id="resRunBtn" class="btn primary" type="button">Run Analyze &amp; Plot</button>
+            <button id="resReloadBtn" class="btn" type="button">Reload Results</button>
+          </div>
+        </div>
+        <div id="resStatusBox" class="status-box"></div>
+      </div>
+
+      <div id="auditBanner" class="audit-banner" style="display:none;"></div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h2 style="margin:0; border:none; padding:0;">Core Aggregated Metrics (<code>mean ± std</code>)</h2>
+          <label class="field" style="flex-direction:row; align-items:center; gap:8px;">
+            Workload Filter:
+            <select id="resWorkloadFilter">
+              <option value="">All</option>
+            </select>
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Workload</th>
+                <th class="num">RPS</th>
+                <th>Policy</th>
+                <th>Inst</th>
+                <th class="num">N</th>
+                <th class="num">Fail (%)</th>
+                <th class="num">TTFT Mean (ms)</th>
+                <th class="num">TTFT P95 (ms)</th>
+                <th class="num">Throughput (tok/s)</th>
+                <th class="num">Server P95 Gap (ms)</th>
+                <th class="num">Completion P95 (ms)</th>
+              </tr>
+            </thead>
+            <tbody id="aggTableBody">
+              <tr><td colspan="11" class="muted">No aggregated metrics loaded.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Instrumentation Overhead (<code>(inst - noinst) / noinst * 100%</code>)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Workload</th>
+                <th class="num">RPS</th>
+                <th>Policy</th>
+                <th class="num">TTFT Mean Delta</th>
+                <th class="num">TTFT P95 Delta</th>
+                <th class="num">Throughput Delta</th>
+                <th class="num">Completion Mean Delta</th>
+                <th class="num">Completion P95 Delta</th>
+              </tr>
+            </thead>
+            <tbody id="overheadTableBody">
+              <tr><td colspan="8" class="muted">No overhead pairs found.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Per-Run Drilldown</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Run ID</th>
+                <th>Policy</th>
+                <th>Inst</th>
+                <th>Audit</th>
+                <th class="num">Fail Rate (%)</th>
+                <th class="num">Max Cached Tok</th>
+                <th class="num">Jitter P95 (ms)</th>
+                <th class="num">TTFT P95 (ms)</th>
+                <th class="num">Server P95 Gap (ms)</th>
+                <th class="num">Throughput (tok/s)</th>
+              </tr>
+            </thead>
+            <tbody id="perRunTableBody">
+              <tr><td colspan="10" class="muted">No per-run metrics loaded.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Plots Gallery -->
+    <section id="tab-plots" class="tab-panel">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h2 style="margin:0; border:none; padding:0;">Generated Figures (300 DPI)</h2>
+          <button id="plotsRefreshBtn" class="btn" type="button">Refresh Plots</button>
+        </div>
+        <div id="plotsEmptyMsg" class="muted" style="margin-top:12px;">No PNG plots generated yet.</div>
+        <div id="plotsGrid" class="plots-grid" style="margin-top:14px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
+    <img id="lightboxImg" alt="Enlarged benchmark figure" />
+  </div>
+
+  <script>
+    "use strict";
+
+    const state = {
+      workspace: null,
+      lastJobStatus: "idle",
+      pollTimer: null,
+      resultsCache: null,
+    };
+
+    function escapeHtml(raw) {
+      return String(raw ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showStatus(elId, ok, msg) {
+      const box = document.getElementById(elId);
+      box.className = "status-box " + (ok ? "ok" : "err");
+      box.textContent = msg;
+    }
+
+    function clearStatus(elId) {
+      const box = document.getElementById(elId);
+      box.className = "status-box";
+      box.textContent = "";
+    }
+
+    async function apiJson(url, options = {}) {
+      const resp = await fetch(url, options);
+      const text = await resp.text();
+      let data = {};
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch (_err) {
+        data = { detail: text };
+      }
+      if (!resp.ok) {
+        const msg = data.detail || ("HTTP " + resp.status);
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    // Tabs
+    document.getElementById("tabNav").addEventListener("click", (ev) => {
+      const btn = ev.target.closest("button[data-tab]");
+      if (!btn) return;
+      const target = btn.dataset.tab;
+      document.querySelectorAll("#tabNav button").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === "tab-" + target));
+      if (target === "results" || target === "plots") {
+        loadResults();
+      }
+    });
+
+    // Trace Generator
+    function updateTraceFormState() {
+      const w = document.getElementById("tgWorkload").value;
+      const isPoisson = w === "short" || w === "mixed";
+      document.getElementById("tgRps").disabled = !isPoisson;
+      document.getElementById("tgDurationS").disabled = !isPoisson;
+      document.getElementById("tgNumRequests").disabled = w === "sanity";
+      document.getElementById("tgLongRatio").disabled = w !== "mixed" && w !== "warmup";
+    }
+    document.getElementById("tgWorkload").addEventListener("change", updateTraceFormState);
+
+    document.getElementById("tgGenerateBtn").addEventListener("click", async () => {
+      clearStatus("tgStatusBox");
+      const workload = document.getElementById("tgWorkload").value;
+      let outputName = document.getElementById("tgOutputName").value.trim();
+      if (outputName && !outputName.endsWith(".jsonl")) {
+        outputName += ".jsonl";
+        document.getElementById("tgOutputName").value = outputName;
+      }
+
+      const numRaw = document.getElementById("tgNumRequests").value.trim();
+      const durRaw = document.getElementById("tgDurationS").value.trim();
+      const tokPath = document.getElementById("tgTokenizerPath").value.trim();
+
+      const payload = {
+        workload,
+        output_name: outputName,
+        seed: Number(document.getElementById("tgSeed").value),
+        max_seq_len_override: Number(document.getElementById("tgMaxSeqLen").value),
+        short_min_input: Number(document.getElementById("tgShortMin").value),
+        short_max_input: Number(document.getElementById("tgShortMax").value),
+        long_min_input: Number(document.getElementById("tgLongMin").value),
+        long_max_input: Number(document.getElementById("tgLongMax").value),
+        min_output: Number(document.getElementById("tgMinOut").value),
+        max_output: Number(document.getElementById("tgMaxOut").value),
+        long_ratio: Number(document.getElementById("tgLongRatio").value),
+        tokenizer_path: tokPath || null,
+      };
+      if (workload === "short" || workload === "mixed") {
+        payload.arrival_rate_rps = Number(document.getElementById("tgRps").value);
+        if (numRaw) payload.num_requests = Number(numRaw);
+        else if (durRaw) payload.duration_s = Number(durRaw);
+      } else if (workload === "warmup" && numRaw) {
+        payload.num_requests = Number(numRaw);
+      }
+
+      try {
+        const res = await apiJson("/api/traces/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        showStatus("tgStatusBox", true, res.stdout || ("Generated " + res.trace_path));
+        await refreshWorkspace();
+      } catch (err) {
+        showStatus("tgStatusBox", false, err.message);
+      }
+    });
+
+    // Workspace refresh
+    async function refreshWorkspace() {
+      const ws = await apiJson("/api/workspace");
+      state.workspace = ws;
+      renderTracesTable(ws.traces || []);
+      renderSavedConfigs(ws.configs || []);
+      renderMatrixTraceSelectors(ws.traces || []);
+      updatePreview();
+    }
+
+    function renderTracesTable(traces) {
+      const tbody = document.getElementById("tracesTableBody");
+      if (!traces.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="muted">No traces found under experiments/traces/.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = traces.map((t) => {
+        const m = t.meta || {};
+        const sha = m.sha256 ? String(m.sha256).slice(0, 12) : "—";
+        const rps = m.arrival_rate_rps != null ? m.arrival_rate_rps : "—";
+        return `<tr>
+          <td><code>${escapeHtml(t.name)}</code></td>
+          <td>${escapeHtml(m.workload || "—")}</td>
+          <td class="num">${escapeHtml(m.num_requests ?? "—")}</td>
+          <td class="num">${escapeHtml(rps)}</td>
+          <td>${escapeHtml(m.tokenizer_mode || "—")}</td>
+          <td><code>${escapeHtml(sha)}</code></td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderSavedConfigs(configs) {
+      const sel = document.getElementById("mxSavedSelect");
+      const prev = sel.value;
+      sel.innerHTML = '<option value="">-- select saved config --</option>' +
+        configs.map((c) => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join("");
+      if (configs.some((c) => c.name === prev)) sel.value = prev;
+    }
+
+    function renderMatrixTraceSelectors(traces) {
+      const warmupSel = document.getElementById("mxWarmupTrace");
+      const prevWarmup = warmupSel.value;
+      warmupSel.innerHTML = '<option value="">-- none --</option>' +
+        traces.map((t) => `<option value="${escapeHtml(t.path)}">${escapeHtml(t.name)}</option>`).join("");
+      if (traces.some((t) => t.path === prevWarmup)) {
+        warmupSel.value = prevWarmup;
+      } else {
+        const defaultWarm = traces.find((t) => (t.meta && t.meta.workload === "warmup") || t.name.includes("warmup"));
+        if (defaultWarm) warmupSel.value = defaultWarm.path;
+      }
+
+      const container = document.getElementById("mxMeasuredTraces");
+      const prevChecked = new Map();
+      container.querySelectorAll(".trace-select-item").forEach((row) => {
+        const cb = row.querySelector("input[type='checkbox']");
+        if (cb) {
+          prevChecked.set(cb.value, {
+            checked: cb.checked,
+            workload: row.querySelector(".tr-wk").value,
+            rps: row.querySelector(".tr-rps").value,
+          });
+        }
+      });
+
+      const measured = traces.filter((t) => !t.meta || (t.meta.workload !== "warmup" && t.meta.workload !== "sanity"));
+      if (!measured.length) {
+        container.innerHTML = '<span class="muted">No measured traces found. Generate traces in Tab 1 first.</span>';
+        return;
+      }
+      container.innerHTML = measured.map((t) => {
+        const m = t.meta || {};
+        const saved = prevChecked.get(t.path);
+        const isChecked = saved ? saved.checked : false;
+        const wk = saved ? saved.workload : (m.workload || "mixed");
+        const rps = saved ? saved.rps : (m.arrival_rate_rps != null ? m.arrival_rate_rps : 2.0);
+        return `<div class="trace-select-item">
+          <label class="check" style="min-width:190px;">
+            <input type="checkbox" class="tr-cb" value="${escapeHtml(t.path)}" ${isChecked ? "checked" : ""} />
+            <code>${escapeHtml(t.name)}</code>
+          </label>
+          <span>Workload: <input type="text" class="tr-wk" value="${escapeHtml(wk)}" /></span>
+          <span>RPS: <input type="number" step="0.1" min="0.01" class="tr-rps" value="${escapeHtml(rps)}" /></span>
+        </div>`;
+      }).join("");
+    }
+
+    // Matrix builder
+    function toggleFlavorFields() {
+      const flavor = document.getElementById("mxFlavor").value;
+      document.getElementById("mxMockExtra").style.display = flavor === "mock" ? "grid" : "none";
+      document.getElementById("mxMinisglExtra").style.display = flavor === "minisgl" ? "grid" : "none";
+    }
+    document.getElementById("mxFlavor").addEventListener("change", () => {
+      toggleFlavorFields();
+      updatePreview();
+    });
+
+    function buildMatrixConfigObject() {
+      const flavor = document.getElementById("mxFlavor").value;
+      const workloads = [];
+      document.querySelectorAll("#mxMeasuredTraces .trace-select-item").forEach((row) => {
+        if (row.querySelector(".tr-cb").checked) {
+          workloads.push({
+            workload: row.querySelector(".tr-wk").value.trim() || "mixed",
+            arrival_rate_rps: Number(row.querySelector(".tr-rps").value || 2.0),
+            trace: row.querySelector(".tr-cb").value,
+          });
+        }
+      });
+
+      const policyMap = {
+        prefill_first: { policy: "prefill_first", quota_k: null },
+        quota_k1: { policy: "quota", quota_k: 1 },
+        quota_k2: { policy: "quota", quota_k: 2 },
+        quota_k4: { policy: "quota", quota_k: 4 },
+        decode_first: { policy: "decode_first", quota_k: null },
+      };
+      const policies = [];
+      document.querySelectorAll("#mxPolicyChecks input[type='checkbox']:checked").forEach((cb) => {
+        if (policyMap[cb.value]) policies.push(policyMap[cb.value]);
+      });
+
+      const repeats = Number(document.getElementById("mxRepeats").value || 1);
+      const overheadRuns = [];
+      if (document.getElementById("mxIncludeOverhead").checked && workloads.length > 0) {
+        const w0 = workloads[0];
+        overheadRuns.push({
+          workload: w0.workload,
+          arrival_rate_rps: w0.arrival_rate_rps,
+          trace: w0.trace,
+          policy: "prefill_first",
+          quota_k: null,
+          repeats,
+        });
+      }
+
+      let extraArgs = [];
+      if (flavor === "mock") {
+        extraArgs = [
+          "--base-prefill-ms", String(document.getElementById("mxMockPrefillMs").value || "5.0"),
+          "--base-decode-ms", String(document.getElementById("mxMockDecodeMs").value || "1.5"),
+          "--stall-ms", String(document.getElementById("mxMockStallMs").value || "2.0"),
+        ];
+      } else {
+        const rawExtra = document.getElementById("mxExtraArgs").value.trim();
+        if (rawExtra) extraArgs = rawExtra.split(/\s+/);
+      }
+
+      const gpuVal = document.getElementById("mxGpuName").value.trim();
+      const warmupVal = document.getElementById("mxWarmupTrace").value.trim();
+      const cfg = {
+        output_root: document.getElementById("mxOutputRoot").value.trim() || "experiments/runs",
+        host: document.getElementById("mxHost").value.trim() || "127.0.0.1",
+        port: Number(document.getElementById("mxPort").value || 1919),
+        server_command: flavor === "mock" ? ["python", "-m", "benchmark.mock_server"] : ["python", "-m", "minisgl"],
+        server_flavor: flavor,
+        pass_policy_flags: flavor === "minisgl" ? document.getElementById("mxPassPolicyFlags").checked : true,
+        extra_server_args: extraArgs,
+        model_path: document.getElementById("mxModelPath").value.trim() || "Qwen/Qwen3-0.6B",
+        gpu_name: gpuVal || null,
+        startup_timeout_s: Number(document.getElementById("mxStartupTimeout").value || 120),
+        request_timeout_s: Number(document.getElementById("mxReqTimeout").value || 120),
+        idle_flush_wait_s: Number(document.getElementById("mxIdleFlushWait").value || 0.5),
+        fixed_server_config: {
+          max_extend_tokens: Number(document.getElementById("mxMaxExtend").value || 512),
+          max_running_req: Number(document.getElementById("mxMaxRunning").value || 32),
+          max_seq_len_override: Number(document.getElementById("mxMaxSeqLen").value || 2048),
+          num_page_override: Number(document.getElementById("mxNumPages").value || 16384),
+          cache_type: document.getElementById("mxCacheType").value.trim() || "radix",
+          overlap_scheduling: document.getElementById("mxOverlap").checked,
+        },
+        warmup_trace: warmupVal || null,
+        workloads,
+        policies,
+        repeats,
+        overhead_runs: overheadRuns,
+      };
+      return cfg;
+    }
+
+    function normalizedConfigName() {
+      let name = document.getElementById("mxConfigName").value.trim() || "pilot_mock.json";
+      if (!name.endsWith(".json")) name += ".json";
+      return name;
+    }
+
+    function updatePreview() {
+      const cfg = buildMatrixConfigObject();
+      document.getElementById("mxJsonPreview").textContent = JSON.stringify(cfg, null, 2);
+      const name = normalizedConfigName();
+      let cli = "python -m benchmark.run_matrix --config experiments/configs/" + name;
+      if (document.getElementById("mxResume").checked) cli += " --resume";
+      const onlyW = document.getElementById("mxOnlyWorkload").value.trim();
+      const onlyP = document.getElementById("mxOnlyPolicy").value.trim();
+      if (onlyW) cli += " --only-workload " + onlyW;
+      if (onlyP) cli += " --only-policy " + onlyP;
+      document.getElementById("mxCliPreview").textContent = cli;
+    }
+
+    document.getElementById("tab-matrix").addEventListener("input", updatePreview);
+    document.getElementById("tab-matrix").addEventListener("change", updatePreview);
+
+    document.getElementById("mxCopyCliBtn").addEventListener("click", async () => {
+      const text = document.getElementById("mxCliPreview").textContent;
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(text);
+      }
+    });
+
+    document.getElementById("mxMockPresetBtn").addEventListener("click", () => {
+      document.getElementById("mxFlavor").value = "mock";
+      toggleFlavorFields();
+      document.getElementById("mxConfigName").value = "pilot_mock.json";
+      document.getElementById("mxMockPrefillMs").value = "5.0";
+      document.getElementById("mxMockDecodeMs").value = "1.5";
+      document.getElementById("mxMockStallMs").value = "2.0";
+      document.getElementById("mxStartupTimeout").value = "20";
+      document.getElementById("mxReqTimeout").value = "20";
+      document.getElementById("mxIdleFlushWait").value = "0.2";
+      document.getElementById("mxRepeats").value = "2";
+      document.getElementById("mxIncludeOverhead").checked = true;
+      document.getElementById("mxAutoAnalyze").checked = true;
+      const checkboxes = document.querySelectorAll("#mxMeasuredTraces .tr-cb");
+      if (checkboxes.length && !Array.from(checkboxes).some((c) => c.checked)) {
+        checkboxes[0].checked = true;
+      }
+      updatePreview();
+      showStatus("mxStatusBox", true, "Loaded fast local mock preset.");
+    });
+
+    document.getElementById("mxLoadBtn").addEventListener("click", async () => {
+      const name = document.getElementById("mxSavedSelect").value;
+      if (!name) return;
+      try {
+        const res = await apiJson("/api/configs/" + encodeURIComponent(name));
+        const cfg = res.config || {};
+        document.getElementById("mxConfigName").value = res.name;
+        document.getElementById("mxFlavor").value = cfg.server_flavor || "minisgl";
+        toggleFlavorFields();
+        document.getElementById("mxModelPath").value = cfg.model_path || "Qwen/Qwen3-0.6B";
+        document.getElementById("mxHost").value = cfg.host || "127.0.0.1";
+        document.getElementById("mxPort").value = cfg.port || 1919;
+        document.getElementById("mxOutputRoot").value = cfg.output_root || "experiments/runs";
+        document.getElementById("mxGpuName").value = cfg.gpu_name || "";
+        document.getElementById("mxStartupTimeout").value = cfg.startup_timeout_s || 120;
+        document.getElementById("mxReqTimeout").value = cfg.request_timeout_s || 120;
+        document.getElementById("mxIdleFlushWait").value = cfg.idle_flush_wait_s ?? 0.5;
+        document.getElementById("mxRepeats").value = cfg.repeats || 3;
+        document.getElementById("mxWarmupTrace").value = cfg.warmup_trace || "";
+        document.getElementById("mxIncludeOverhead").checked = Array.isArray(cfg.overhead_runs) && cfg.overhead_runs.length > 0;
+        if (cfg.server_flavor === "minisgl") {
+          document.getElementById("mxPassPolicyFlags").checked = cfg.pass_policy_flags !== false;
+          document.getElementById("mxExtraArgs").value = (cfg.extra_server_args || []).join(" ");
+        }
+        const fixed = cfg.fixed_server_config || {};
+        if (fixed.max_extend_tokens != null) document.getElementById("mxMaxExtend").value = fixed.max_extend_tokens;
+        if (fixed.max_running_req != null) document.getElementById("mxMaxRunning").value = fixed.max_running_req;
+        if (fixed.max_seq_len_override != null) document.getElementById("mxMaxSeqLen").value = fixed.max_seq_len_override;
+        if (fixed.num_page_override != null) document.getElementById("mxNumPages").value = fixed.num_page_override;
+        if (fixed.cache_type) document.getElementById("mxCacheType").value = fixed.cache_type;
+        document.getElementById("mxOverlap").checked = fixed.overlap_scheduling !== false;
+
+        const chosenWorkloads = new Map((cfg.workloads || []).map((w) => [w.trace, w]));
+        document.querySelectorAll("#mxMeasuredTraces .trace-select-item").forEach((row) => {
+          const path = row.querySelector(".tr-cb").value;
+          const match = chosenWorkloads.get(path);
+          row.querySelector(".tr-cb").checked = Boolean(match);
+          if (match) {
+            row.querySelector(".tr-wk").value = match.workload;
+            row.querySelector(".tr-rps").value = match.arrival_rate_rps;
+          }
+        });
+
+        const chosenPolicies = new Set((cfg.policies || []).map((p) => p.policy === "quota" ? "quota_k" + p.quota_k : p.policy));
+        document.querySelectorAll("#mxPolicyChecks input[type='checkbox']").forEach((cb) => {
+          cb.checked = chosenPolicies.has(cb.value);
+        });
+        updatePreview();
+        showStatus("mxStatusBox", true, "Loaded config " + res.name);
+      } catch (err) {
+        showStatus("mxStatusBox", false, err.message);
+      }
+    });
+
+    async function saveCurrentConfig() {
+      const name = normalizedConfigName();
+      document.getElementById("mxConfigName").value = name;
+      const config = buildMatrixConfigObject();
+      const res = await apiJson("/api/configs/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, config }),
+      });
+      await refreshWorkspace();
+      return res;
+    }
+
+    document.getElementById("mxSaveBtn").addEventListener("click", async () => {
+      clearStatus("mxStatusBox");
+      try {
+        const res = await saveCurrentConfig();
+        showStatus("mxStatusBox", true, "Saved " + res.path);
+      } catch (err) {
+        showStatus("mxStatusBox", false, err.message);
+      }
+    });
+
+    async function startMatrixJob(action) {
+      clearStatus("mxStatusBox");
+      try {
+        const saved = await saveCurrentConfig();
+        const body = {
+          action,
+          config_path: saved.path,
+          resume: document.getElementById("mxResume").checked,
+          only_workload: document.getElementById("mxOnlyWorkload").value.trim() || null,
+          only_policy: document.getElementById("mxOnlyPolicy").value.trim() || null,
+          auto_analyze: document.getElementById("mxAutoAnalyze").checked,
+          runs_dir: document.getElementById("mxOutputRoot").value.trim() || "experiments/runs",
+          analysis_dir: document.getElementById("resAnalysisDir").value.trim() || "experiments/analysis",
+        };
+        document.getElementById("resRunsDir").value = body.runs_dir;
+        const job = await apiJson("/api/jobs/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        renderJobSnapshot(job);
+        startJobPolling();
+      } catch (err) {
+        showStatus("mxStatusBox", false, err.message);
+      }
+    }
+
+    document.getElementById("mxDryRunBtn").addEventListener("click", () => startMatrixJob("dry_run"));
+    document.getElementById("mxStartBtn").addEventListener("click", () => startMatrixJob("run_matrix"));
+
+    document.getElementById("mxStopBtn").addEventListener("click", async () => {
+      try {
+        const job = await apiJson("/api/jobs/stop", { method: "POST" });
+        renderJobSnapshot(job);
+      } catch (err) {
+        showStatus("mxStatusBox", false, err.message);
+      }
+    });
+
+    // Job polling & console rendering
+    function renderJobSnapshot(job) {
+      const status = job.status || "idle";
+      const badge = document.getElementById("jobBadge");
+      badge.className = "badge " + status;
+      badge.textContent = status.toUpperCase();
+
+      const elapsedEl = document.getElementById("jobElapsed");
+      elapsedEl.textContent = job.elapsed_s != null ? `${job.elapsed_s.toFixed(1)}s` : "";
+
+      const isRunning = status === "running";
+      document.getElementById("mxDryRunBtn").disabled = isRunning;
+      document.getElementById("mxStartBtn").disabled = isRunning;
+      document.getElementById("resRunBtn").disabled = isRunning;
+      document.getElementById("mxStopBtn").disabled = !isRunning;
+
+      const metaLine = document.getElementById("jobMetaLine");
+      if (job.job_id) {
+        metaLine.textContent = `Job ${job.job_id} (${job.job_type}) — status=${status}` +
+          (job.exit_code != null ? `, exit=${job.exit_code}` : "") +
+          (job.total_log_lines ? `, lines=${job.total_log_lines}` : "");
+      }
+
+      const consoleEl = document.getElementById("jobConsole");
+      if (job.logs && job.logs.length) {
+        consoleEl.textContent = job.logs.join("\n");
+        consoleEl.scrollTop = consoleEl.scrollHeight;
+      } else if (isRunning) {
+        consoleEl.textContent = "Starting job...";
+      }
+
+      if (state.lastJobStatus === "running" && !isRunning) {
+        stopJobPolling();
+        refreshWorkspace();
+        loadResults();
+      }
+      state.lastJobStatus = status;
+    }
+
+    async function pollJobOnce() {
+      try {
+        const job = await apiJson("/api/jobs/current");
+        renderJobSnapshot(job);
+      } catch (_err) {
+        // Ignore transient poll errors
+      }
+    }
+
+    function startJobPolling() {
+      if (state.pollTimer) return;
+      state.pollTimer = setInterval(pollJobOnce, 1000);
+    }
+
+    function stopJobPolling() {
+      if (state.pollTimer) {
+        clearInterval(state.pollTimer);
+        state.pollTimer = null;
+      }
+    }
+
+    // Results & Audit
+    document.getElementById("resRunBtn").addEventListener("click", async () => {
+      clearStatus("resStatusBox");
+      try {
+        const job = await apiJson("/api/jobs/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "analyze_and_plot",
+            runs_dir: document.getElementById("resRunsDir").value.trim() || "experiments/runs",
+            analysis_dir: document.getElementById("resAnalysisDir").value.trim() || "experiments/analysis",
+            strict: document.getElementById("resStrict").checked,
+          }),
+        });
+        renderJobSnapshot(job);
+        startJobPolling();
+        showStatus("resStatusBox", true, "Started analyze & plot job " + job.job_id);
+      } catch (err) {
+        showStatus("resStatusBox", false, err.message);
+      }
+    });
+
+    document.getElementById("resReloadBtn").addEventListener("click", loadResults);
+    document.getElementById("plotsRefreshBtn").addEventListener("click", loadResults);
+    document.getElementById("resWorkloadFilter").addEventListener("change", () => {
+      if (state.resultsCache) renderAggregatedTable(state.resultsCache.aggregated_rows || []);
+    });
+
+    function fmtNum(val, decimals = 2) {
+      if (val === null || val === undefined || val === "") return "N/A";
+      const n = Number(val);
+      return Number.isFinite(n) ? n.toFixed(decimals) : escapeHtml(val);
+    }
+
+    function fmtMeanStd(row, metric, decimals = 2) {
+      const m = row[metric + "_mean"];
+      const s = row[metric + "_std"];
+      if (m === null || m === undefined || m === "") return "N/A";
+      const mv = Number(m).toFixed(decimals);
+      if (s === null || s === undefined || s === "") return mv;
+      return mv + " ± " + Number(s).toFixed(decimals);
+    }
+
+    function renderAuditBanner(audit) {
+      const banner = document.getElementById("auditBanner");
+      if (!audit) {
+        banner.style.display = "none";
+        return;
+      }
+      const errs = audit.total_errors || 0;
+      const warns = audit.total_warnings || 0;
+      const cls = errs > 0 ? "fail" : (warns > 0 ? "warn" : "pass");
+      const label = errs > 0 ? "ERRORS FOUND" : (warns > 0 ? "PASS WITH WARNINGS" : "PASS");
+      banner.className = "audit-banner " + cls;
+      banner.style.display = "block";
+
+      const messages = [];
+      (audit.group_errors || []).forEach((g) => messages.push("[ERROR] Group " + g.group + ": " + g.message));
+      (audit.runs || []).forEach((r) => (r.errors || []).forEach((e) => messages.push("[ERROR] Run " + r.run_id + ": " + e)));
+      (audit.group_warnings || []).forEach((g) => messages.push("[WARN] Group " + g.group + ": " + g.message));
+      (audit.runs || []).forEach((r) => (r.warnings || []).forEach((w) => messages.push("[WARN] Run " + r.run_id + ": " + w)));
+
+      let detailsHtml = "";
+      if (messages.length) {
+        detailsHtml = `<details class="audit-details" ${errs > 0 ? "open" : ""}>
+          <summary>View ${messages.length} audit message(s)</summary>
+          <ul>${messages.map((m) => `<li>${escapeHtml(m)}</li>`).join("")}</ul>
+        </details>`;
+      }
+      banner.innerHTML = `<strong>Audit: ${label}</strong> — Discovered: ${escapeHtml(audit.total_runs_discovered)}, Valid: ${escapeHtml(audit.valid_runs)}, Errors: ${escapeHtml(errs)}, Warnings: ${escapeHtml(warns)}${detailsHtml}`;
+    }
+
+    function renderAggregatedTable(rows) {
+      const filterEl = document.getElementById("resWorkloadFilter");
+      const prevFilter = filterEl.value;
+      const workloads = Array.from(new Set(rows.map((r) => r.workload).filter(Boolean))).sort();
+      filterEl.innerHTML = '<option value="">All</option>' +
+        workloads.map((w) => `<option value="${escapeHtml(w)}">${escapeHtml(w)}</option>`).join("");
+      if (workloads.includes(prevFilter)) filterEl.value = prevFilter;
+
+      const selected = filterEl.value;
+      const visible = selected ? rows.filter((r) => r.workload === selected) : rows;
+      const tbody = document.getElementById("aggTableBody");
+      if (!visible.length) {
+        tbody.innerHTML = '<tr><td colspan="11" class="muted">No aggregated metrics loaded.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = visible.map((r) => {
+        const failM = r.failure_rate_mean !== "" ? (Number(r.failure_rate_mean) * 100).toFixed(2) : "N/A";
+        const failS = r.failure_rate_std !== "" ? (Number(r.failure_rate_std) * 100).toFixed(2) : "0.00";
+        return `<tr>
+          <td>${escapeHtml(r.workload)}</td>
+          <td class="num">${escapeHtml(r.arrival_rate_rps || "N/A")}</td>
+          <td><code>${escapeHtml(r.policy_label)}</code></td>
+          <td>${r.instrumented === "true" ? "yes" : "no"}</td>
+          <td class="num">${escapeHtml(r.num_repeats)}</td>
+          <td class="num">${failM === "N/A" ? "N/A" : failM + " ± " + failS}</td>
+          <td class="num">${escapeHtml(fmtMeanStd(r, "ttft_mean_ms"))}</td>
+          <td class="num">${escapeHtml(fmtMeanStd(r, "ttft_p95_ms"))}</td>
+          <td class="num">${escapeHtml(fmtMeanStd(r, "output_throughput_tok_s"))}</td>
+          <td class="num">${escapeHtml(fmtMeanStd(r, "server_p95_max_token_gap_ms"))}</td>
+          <td class="num">${escapeHtml(fmtMeanStd(r, "completion_latency_p95_ms"))}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderOverheadTable(rows) {
+      const tbody = document.getElementById("overheadTableBody");
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="muted">No overhead pairs found.</td></tr>';
+        return;
+      }
+      const fmtDelta = (v) => {
+        if (v === null || v === undefined || v === "") return "N/A";
+        const n = Number(v);
+        return (n >= 0 ? "+" : "") + n.toFixed(2) + "%";
+      };
+      tbody.innerHTML = rows.map((r) => `<tr>
+        <td>${escapeHtml(r.workload)}</td>
+        <td class="num">${escapeHtml(r.arrival_rate_rps || "N/A")}</td>
+        <td><code>${escapeHtml(r.policy_label)}</code></td>
+        <td class="num">${escapeHtml(fmtDelta(r.ttft_mean_ms_delta_pct))}</td>
+        <td class="num">${escapeHtml(fmtDelta(r.ttft_p95_ms_delta_pct))}</td>
+        <td class="num">${escapeHtml(fmtDelta(r.output_throughput_tok_s_delta_pct))}</td>
+        <td class="num">${escapeHtml(fmtDelta(r.completion_latency_mean_ms_delta_pct))}</td>
+        <td class="num">${escapeHtml(fmtDelta(r.completion_latency_p95_ms_delta_pct))}</td>
+      </tr>`).join("");
+    }
+
+    function renderPerRunTable(rows) {
+      const tbody = document.getElementById("perRunTableBody");
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="10" class="muted">No per-run metrics loaded.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map((r) => {
+        const failPct = r.failure_rate !== "" ? (Number(r.failure_rate) * 100).toFixed(2) : "N/A";
+        return `<tr>
+          <td><code>${escapeHtml(r.run_id)}</code></td>
+          <td><code>${escapeHtml(r.policy_label)}</code></td>
+          <td>${r.instrumented === "true" ? "yes" : "no"}</td>
+          <td>${r.audit_passed === "true" ? "PASS" : "FAIL (" + escapeHtml(r.num_audit_errors) + ")"}</td>
+          <td class="num">${escapeHtml(failPct)}</td>
+          <td class="num">${escapeHtml(r.max_cached_tokens || "N/A")}</td>
+          <td class="num">${escapeHtml(fmtNum(r.dispatch_jitter_p95_ms))}</td>
+          <td class="num">${escapeHtml(fmtNum(r.ttft_p95_ms))}</td>
+          <td class="num">${escapeHtml(fmtNum(r.server_p95_max_token_gap_ms))}</td>
+          <td class="num">${escapeHtml(fmtNum(r.output_throughput_tok_s))}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderPlotsGallery(plots, analysisDir) {
+      const grid = document.getElementById("plotsGrid");
+      const empty = document.getElementById("plotsEmptyMsg");
+      if (!plots || !plots.length) {
+        empty.style.display = "block";
+        grid.innerHTML = "";
+        return;
+      }
+      empty.style.display = "none";
+      const ts = Date.now();
+      grid.innerHTML = plots.map((name) => {
+        const imgUrl = "/api/plots/" + encodeURIComponent(name) + "?analysis_dir=" + encodeURIComponent(analysisDir) + "&t=" + ts;
+        return `<div class="plot-card">
+          <div class="plot-card-header">
+            <span><code>${escapeHtml(name)}</code></span>
+            <a href="${escapeHtml(imgUrl)}" download="${escapeHtml(name)}">Download PNG</a>
+          </div>
+          <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(name)}" />
+        </div>`;
+      }).join("");
+    }
+
+    async function loadResults() {
+      const analysisDir = document.getElementById("resAnalysisDir").value.trim() || "experiments/analysis";
+      try {
+        const data = await apiJson("/api/results?analysis_dir=" + encodeURIComponent(analysisDir));
+        state.resultsCache = data;
+        renderAuditBanner(data.audit_report);
+        renderAggregatedTable(data.aggregated_rows || []);
+        renderOverheadTable(data.overhead_rows || []);
+        renderPerRunTable(data.per_run_rows || []);
+        renderPlotsGallery(data.plots || [], data.analysis_dir || analysisDir);
+      } catch (err) {
+        showStatus("resStatusBox", false, err.message);
+      }
+    }
+
+    // Lightbox modal for plots
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightboxImg");
+    document.getElementById("plotsGrid").addEventListener("click", (ev) => {
+      const img = ev.target.closest("img");
+      if (!img) return;
+      lightboxImg.src = img.src;
+      lightbox.classList.add("open");
+    });
+    lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") lightbox.classList.remove("open");
+    });
+
+    document.getElementById("refreshWorkspaceBtn").addEventListener("click", () => {
+      refreshWorkspace();
+      pollJobOnce();
+      loadResults();
+    });
+
+    // Init
+    (async function init() {
+      updateTraceFormState();
+      toggleFlavorFields();
+      await refreshWorkspace();
+      const job = await apiJson("/api/jobs/current");
+      renderJobSnapshot(job);
+      if (job.status === "running") startJobPolling();
+      await loadResults();
+    })();
+  </script>
+</body>
+</html>
