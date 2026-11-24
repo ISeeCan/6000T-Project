@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "workload": "mixed",
+  "seed": 11,
+  "tokenizer_mode": "hf_exact",
+  "tokenizer_path": "Qwen/Qwen3-0.6B",
+  "arrival_pattern": "poisson",
+  "arrival_rate_rps": 10.0,
+  "requested_num_requests": null,
+  "requested_duration_s": 60.0,
+  "num_requests": 589,
+  "duration_s": 59.922505,
+  "max_seq_len_override": 2048,
+  "safety_margin_tokens": 32,
+  "max_total_tokens_allowed": 2016,
+  "trace_file": "pilot_mixed_rps10.jsonl",
+  "sha256": "65f96bd7216f886e6bfc8a9436aab4bdde7002d9762adebbabf2a2d15785c672",
+  "class_counts": {
+    "short": 442,
+    "long": 147
+  },
+  "length_stats": {
+    "input_tokens": {
+      "min": 64,
+      "max": 1527,
+      "mean": 386.742,
+      "total": 227791
+    },
+    "max_tokens": {
+      "min": 64,
+      "max": 192,
+      "mean": 129.511,
+      "total": 76282
+    },
+    "total_tokens": {
+      "min": 134,
+      "max": 1694,
+      "mean": 516.253,
+      "total": 304073
+    },
+    "by_class": {
+      "long": {
+        "count": 147,
+        "input_tokens": {
+          "min": 1025,
+          "max": 1527,
+          "mean": 1259.054,
+          "total": 185081
+        },
+        "max_tokens": {
+          "min": 66,
+          "max": 192,
+          "mean": 130.333,
+          "total": 19159
+        },
+        "total_tokens": {
+          "min": 1114,
+          "max": 1694,
+          "mean": 1389.388,
+          "total": 204240
+        }
+      },
+      "short": {
+        "count": 442,
+        "input_tokens": {
+          "min": 64,
+          "max": 128,
+          "mean": 96.629,
+          "total": 42710
+        },
+        "max_tokens": {
+          "min": 64,
+          "max": 192,
+          "mean": 129.238,
+          "total": 57123
+        },
+        "total_tokens": {
+          "min": 134,
+          "max": 312,
+          "mean": 225.867,
+          "total": 99833
+        }
+      }
+    }
+  },
+  "config": {
+    "short_input_range": [
+      64,
+      128
+    ],
+    "long_input_range": [
+      1024,
+      1536
+    ],
+    "output_range": [
+      64,
+      192
+    ],
+    "long_ratio": 0.25,
+    "warmup_spacing_s": 0.2,
+    "warmup_max_tokens": 32,
+    "sanity_spacing_s": 0.1,
+    "sanity_max_tokens": 64
+  }
+}

@@ -11,7 +11,11 @@
   "pass_policy_flags": true,
   "extra_server_args": [
     "--model-source",
-    "modelscope"
+    "modelscope",
+    "--attention-backend",
+    "fi",
+    "--page-size",
+    "1"
   ],
   "model_path": "Qwen/Qwen3-0.6B",
   "gpu_name": "RTX 5080 16GB",
