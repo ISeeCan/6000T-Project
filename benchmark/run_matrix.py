@@ -273,10 +273,12 @@ def _build_server_launch(
     return cmd, env
 
 
-def _is_run_complete(run: PlannedRun) -> bool:
+def _is_run_complete(run: PlannedRun, *, require_outputs: bool = False) -> bool:
     meta_path = run.run_dir / "metadata.json"
     client_path = run.run_dir / "client_results.jsonl"
     if not meta_path.is_file() or not client_path.is_file():
+        return False
+    if require_outputs and not (run.run_dir / "outputs.jsonl").is_file():
         return False
     try:
         RunMetadata.from_dict(json.loads(meta_path.read_text(encoding="utf-8")))
@@ -400,6 +402,8 @@ def run_matrix(
     startup_timeout_s = float(raw_cfg.get("startup_timeout_s", 120.0))
     request_timeout_s = float(raw_cfg.get("request_timeout_s", 120.0))
     idle_flush_wait_s = float(raw_cfg.get("idle_flush_wait_s", 1.0))
+    save_outputs = bool(raw_cfg.get("save_outputs", False))
+    ignore_eos = bool(raw_cfg.get("ignore_eos", True))
     fixed = dict(raw_cfg.get("fixed_server_config") or {})
 
     all_runs = _build_plan(raw_cfg, config_dir)
@@ -414,7 +418,7 @@ def run_matrix(
         dry_records: list[dict[str, Any]] = []
         for idx, run in enumerate(selected_runs, start=1):
             cmd, _ = _build_server_launch(raw_cfg, run)
-            would_skip = resume and _is_run_complete(run)
+            would_skip = resume and _is_run_complete(run, require_outputs=save_outputs)
             status = "would_skip" if would_skip else "planned"
             cmd_display = " ".join(shlex.quote(part) for part in cmd)
             print(f"[DRY-RUN {idx}/{len(selected_runs)}] {run.run_id} ({status}): {cmd_display}")
@@ -435,7 +439,7 @@ def run_matrix(
     failed = 0
 
     for idx, run in enumerate(selected_runs, start=1):
-        if resume and _is_run_complete(run):
+        if resume and _is_run_complete(run, require_outputs=save_outputs):
             skipped += 1
             print(f"[{idx}/{len(selected_runs)}] Skipping completed run {run.run_id}")
             run_records.append(
@@ -477,6 +481,8 @@ def run_matrix(
                             output_dir=run.run_dir,
                             model=served_model,
                             timeout_s=request_timeout_s,
+                            save_outputs=save_outputs,
+                            ignore_eos=ignore_eos,
                             run_id=run.run_id,
                             workload=run.workload,
                             arrival_pattern=run.arrival_pattern,

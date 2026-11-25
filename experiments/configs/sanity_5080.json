@@ -1,0 +1,68 @@
+{
+  "output_root": "experiments/sanity_5080_runs",
+  "host": "127.0.0.1",
+  "port": 1919,
+  "server_command": [
+    "python",
+    "-m",
+    "minisgl"
+  ],
+  "server_flavor": "minisgl",
+  "pass_policy_flags": true,
+  "extra_server_args": [
+    "--model-source",
+    "modelscope",
+    "--attention-backend",
+    "fi",
+    "--page-size",
+    "1"
+  ],
+  "model_path": "Qwen/Qwen3-0.6B",
+  "gpu_name": "RTX 5080 16GB",
+  "startup_timeout_s": 240,
+  "request_timeout_s": 120,
+  "idle_flush_wait_s": 1.0,
+  "save_outputs": true,
+  "ignore_eos": false,
+  "fixed_server_config": {
+    "max_extend_tokens": 512,
+    "max_running_req": 32,
+    "max_seq_len_override": 2048,
+    "num_page_override": 32768,
+    "cache_type": "radix",
+    "overlap_scheduling": true
+  },
+  "warmup_trace": "experiments/traces/warmup.jsonl",
+  "workloads": [
+    {
+      "workload": "sanity",
+      "arrival_pattern": "fixed",
+      "arrival_rate_rps": 10,
+      "trace": "experiments/traces/sanity_correctness.jsonl"
+    }
+  ],
+  "policies": [
+    {
+      "policy": "prefill_first",
+      "quota_k": null
+    },
+    {
+      "policy": "quota",
+      "quota_k": 1
+    },
+    {
+      "policy": "quota",
+      "quota_k": 2
+    },
+    {
+      "policy": "quota",
+      "quota_k": 4
+    },
+    {
+      "policy": "decode_first",
+      "quota_k": null
+    }
+  ],
+  "repeats": 1,
+  "overhead_runs": []
+}

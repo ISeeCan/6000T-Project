@@ -36,7 +36,7 @@ Open `http://127.0.0.1:8080` in a local browser. The four tabs follow the workfl
 # 1. Generate a frozen trace (default --seed 11)
 python -m benchmark.generate_traces \
   --workload mixed --arrival-rate-rps 2.0 --duration-s 60 \
-  --tokenizer Qwen/Qwen3-0.6B \
+  --tokenizer-path Qwen/Qwen3-0.6B \
   --output experiments/traces/mixed_rps2.0.jsonl
 
 # 2. Run an experiment matrix (supports --resume, --dry-run, --only-workload, --only-policy)
@@ -95,7 +95,7 @@ Formal configurations are aggregated across repeats as `Mean ± Std`.
 
 ## 5. Notes & Conventions
 
-- **Trace generation & prefix isolation**: Requests are replayed open-loop according to their scheduled offsets. Each generated prompt starts with a unique nonce prefix to avoid unintended RadixCache sharing across requests, and total sequence lengths are bounded by `max_seq_len_override - 32`. Passing `--tokenizer` produces exact model token counts (recommended for formal GPU runs); omitting it uses an offline approximation intended for local testing.
+- **Trace generation & prefix isolation**: Requests are replayed open-loop according to their scheduled offsets. Each generated prompt starts with a unique nonce prefix to avoid unintended RadixCache sharing across requests, and total sequence lengths are bounded by `max_seq_len_override - 32`. Passing `--tokenizer-path` produces exact model token counts (recommended for formal GPU runs); omitting it uses an offline approximation intended for local testing.
 - **Client–server join & auditing**: The client records `server_uid` from streaming SSE `cmpl-{uid}` IDs to join against `server_metrics.jsonl`. `analyze.py --strict` checks metadata vs. `run_header` consistency, 100% `uid` join coverage, matching token counts, shared `trace_sha256` across policies within a group, RadixCache hit bounds (`cached_tokens <= 8`), and flags groups with fewer than 3 repeats as warnings.
 - **Metric separation**: `client_max_chunk_gap_ms` is logged as a client-side diagnostic only and is kept separate from server-measured `max_token_gap_ms`.
 - **Run isolation**: `run_matrix.py` restarts the server between every policy, arrival rate, instrumentation mode, and repetition so KV cache state and server `uid` counters start clean.
