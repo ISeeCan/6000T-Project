@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "runs_dir": "experiments/sanity_5080_runs",
+  "total_runs_discovered": 5,
+  "valid_runs": 5,
+  "total_errors": 0,
+  "total_warnings": 5,
+  "strict_passed": true,
+  "runs": [
+    {
+      "run_id": "sanity__rps10__decode_first__inst__rep1",
+      "run_dir": "experiments/sanity_5080_runs/sanity__rps10__decode_first__inst__rep1",
+      "valid": true,
+      "instrumented": true,
+      "policy_label": "decode_first",
+      "workload": "sanity",
+      "arrival_rate_rps": 10.0,
+      "trace_sha256": "d6b151c4a57af363ad70eaf872ad47e48178c4bd8f7607567210f7ba70f14e17",
+      "max_cached_tokens": 3,
+      "num_cache_polluted": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "run_id": "sanity__rps10__prefill_first__inst__rep1",
+      "run_dir": "experiments/sanity_5080_runs/sanity__rps10__prefill_first__inst__rep1",
+      "valid": true,
+      "instrumented": true,
+      "policy_label": "prefill_first",
+      "workload": "sanity",
+      "arrival_rate_rps": 10.0,
+      "trace_sha256": "d6b151c4a57af363ad70eaf872ad47e48178c4bd8f7607567210f7ba70f14e17",
+      "max_cached_tokens": 3,
+      "num_cache_polluted": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "run_id": "sanity__rps10__quota_k1__inst__rep1",
+      "run_dir": "experiments/sanity_5080_runs/sanity__rps10__quota_k1__inst__rep1",
+      "valid": true,
+      "instrumented": true,
+      "policy_label": "quota_k1",
+      "workload": "sanity",
+      "arrival_rate_rps": 10.0,
+      "trace_sha256": "d6b151c4a57af363ad70eaf872ad47e48178c4bd8f7607567210f7ba70f14e17",
+      "max_cached_tokens": 3,
+      "num_cache_polluted": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "run_id": "sanity__rps10__quota_k2__inst__rep1",
+      "run_dir": "experiments/sanity_5080_runs/sanity__rps10__quota_k2__inst__rep1",
+      "valid": true,
+      "instrumented": true,
+      "policy_label": "quota_k2",
+      "workload": "sanity",
+      "arrival_rate_rps": 10.0,
+      "trace_sha256": "d6b151c4a57af363ad70eaf872ad47e48178c4bd8f7607567210f7ba70f14e17",
+      "max_cached_tokens": 3,
+      "num_cache_polluted": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "run_id": "sanity__rps10__quota_k4__inst__rep1",
+      "run_dir": "experiments/sanity_5080_runs/sanity__rps10__quota_k4__inst__rep1",
+      "valid": true,
+      "instrumented": true,
+      "policy_label": "quota_k4",
+      "workload": "sanity",
+      "arrival_rate_rps": 10.0,
+      "trace_sha256": "d6b151c4a57af363ad70eaf872ad47e48178c4bd8f7607567210f7ba70f14e17",
+      "max_cached_tokens": 3,
+      "num_cache_polluted": 0,
+      "errors": [],
+      "warnings": []
+    }
+  ],
+  "group_errors": [],
+  "group_warnings": [
+    {
+      "group": "sanity/rps=10.0/prefill_first/inst=True",
+      "message": "Only 1 valid runs in group (< 3 repeats)"
+    },
+    {
+      "group": "sanity/rps=10.0/quota_k1/inst=True",
+      "message": "Only 1 valid runs in group (< 3 repeats)"
+    },
+    {
+      "group": "sanity/rps=10.0/quota_k2/inst=True",
+      "message": "Only 1 valid runs in group (< 3 repeats)"
+    },
+    {
+      "group": "sanity/rps=10.0/quota_k4/inst=True",
+      "message": "Only 1 valid runs in group (< 3 repeats)"
+    },
+    {
+      "group": "sanity/rps=10.0/decode_first/inst=True",
+      "message": "Only 1 valid runs in group (< 3 repeats)"
+    }
+  ]
+}

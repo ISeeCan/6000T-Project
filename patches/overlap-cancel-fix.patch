@@ -1,0 +1,58 @@
+--- a/python/minisgl/scheduler/scheduler.py
++++ b/python/minisgl/scheduler/scheduler.py
+@@ -69,6 +69,7 @@
+
+         # some alias for easy access
+         self.finished_reqs: Set[Req] = set()
++        self.deferred_aborts: Set[int] = set()
+         self.tokenizer = load_tokenizer(config.model_path)
+         self.eos_token_id = self.tokenizer.eos_token_id
+         self.token_pool = self.table_manager.token_pool
+@@ -116,8 +117,9 @@
+             or self.prefill_manager.runnable
+             or self.decode_manager.runnable
+         )
++        inflight_batch = last_data[0].batch if last_data is not None else None
+         for msg in self.receive_msg(blocking=blocking):
+-            self._process_one_msg(msg)
++            self._process_one_msg(msg, inflight_batch)
+
+         forward_input = self._schedule_next_batch()
+         ongoing_data = None
+@@ -174,6 +176,11 @@
+         new_finished_reqs: Set[Req] = set()
+         with self.cache_manager.lazy_free_region():
+             for i, req in enumerate(batch.reqs):
++                if req.uid in self.deferred_aborts:
++                    self.deferred_aborts.remove(req.uid)
++                    if req not in self.finished_reqs:
++                        self._free_req_resources(req)
++                    continue
+                 if isinstance(req, ChunkedReq):
+                     continue
+                 next_token = next_tokens_cpu[i]
+@@ -197,10 +204,10 @@
+         self.finished_reqs = new_finished_reqs
+         self.send_result(reply)
+
+-    def _process_one_msg(self, msg: BaseBackendMsg) -> None:
++    def _process_one_msg(self, msg: BaseBackendMsg, inflight_batch: Batch | None = None) -> None:
+         if isinstance(msg, BatchBackendMsg):
+             for msg in msg.data:
+-                self._process_one_msg(msg)
++                self._process_one_msg(msg, inflight_batch)
+         elif isinstance(msg, ExitMsg):
+             raise KeyboardInterrupt
+         elif isinstance(msg, UserMsg):
+@@ -224,7 +231,10 @@
+             logger.debug_rank0("Aborting request %d", msg.uid)
+             req_to_free = self.prefill_manager.abort_req(msg.uid)
+             req_to_free = req_to_free or self.decode_manager.abort_req(msg.uid)
+-            if req_to_free is not None:
++            if inflight_batch is not None and any(req.uid == msg.uid for req in inflight_batch.reqs):
++                # The outstanding forward still owns the KV pages and table slot.
++                self.deferred_aborts.add(msg.uid)
++            elif req_to_free is not None:
+                 self._free_req_resources(req_to_free)
+             if self.metrics is not None:
+                 self.metrics.abort(msg.uid, perf_counter_ns())

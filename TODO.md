@@ -22,7 +22,7 @@
 Generates all 8 frozen traces (`seed=11`, exact Qwen3 tokenizer): `warmup`, `sanity_correctness`, `mixed` (`2 / 10 / 20 RPS`, 60 s), and `short` (`2 / 10 / 20 RPS`, 60 s).
 
 ```bash
-TOK="/home/wangyeqi/.cache/modelscope/models/Qwen--Qwen3-0.6B/snapshots/master"
+TOK="$HOME/.cache/modelscope/models/Qwen--Qwen3-0.6B/snapshots/master"
 [ -d "$TOK" ] || TOK="Qwen/Qwen3-0.6B"
 
 python -m benchmark.generate_traces --workload warmup --seed 11 \
@@ -39,7 +39,7 @@ for r in 2 10 20; do
 done
 ```
 
-- [ ] Confirm all 8 `.jsonl` + `.meta.json` files exist under `experiments/traces/` with `"tokenizer_mode": "hf_exact"`.
+- [x] Confirm all 8 `.jsonl` + `.meta.json` files exist under `experiments/traces/` with `"tokenizer_mode": "hf_exact"`.
 
 ### Step 2: 5-Policy Sanity Correctness Check (5 runs, ~2–3 min)
 
@@ -74,8 +74,8 @@ for name, outs in by_policy.items():
 '
 ```
 
-- [ ] `sanity_5080_analysis/audit_report.json` has `total_errors == 0` (warnings for `N=1 < 3` are expected for sanity).
-- [ ] All 5 policies produce consistent greedy outputs across the 10 sanity prompts.
+- [x] `sanity_5080_analysis/audit_report.json` has `total_errors == 0` (warnings for `N=1 < 3` are expected for sanity).
+- [ ] All 5 policies produce consistent greedy outputs across the 10 sanity prompts. Quota K=1/2/4 matched prefill-first on 10/10 prompts. Decode-first matched 7/10 verbatim in the concurrent check and remains in the performance matrix. See the [sanity summary](experiments/sanity_5080_analysis/summary.md).
 
 ### Step 3: Formal 93-Run RTX 5080 Matrix (~2.5–3 h, Per-Run Checkpointing)
 
@@ -90,7 +90,7 @@ Notes:
 - Checkpointing is automatic per completed run (`--resume`). Safe to stop with `Ctrl+C` and resume later with the exact same command.
 - To run a subset first, pass `--only-workload mixed` (first 48 runs including overhead) or `--only-workload short`.
 
-- [ ] All 93 runs complete under `experiments/runs/`.
+- [x] All 93 runs executed. The formal archive uses 90 original runs and three repaired decode-first reruns.
 
 ### Step 4: Strict Audit & Plot Generation
 
@@ -103,16 +103,16 @@ python -m benchmark.plot_results \
   --output-dir experiments/formal_5080_analysis/plots
 ```
 
-- [ ] `experiments/formal_5080_analysis/audit_report.json` reports `93/93 valid`, `total_errors == 0`, `total_warnings == 0`.
-- [ ] If any individual run fails audit (e.g., transient timeout or error), remove only that run directory under `experiments/runs/<run_id>/`, re-run Step 3 (`--resume`), and re-run Step 4.
+- [x] `experiments/formal_5080_analysis/audit_report.json` reports `93/93 valid`, `total_errors == 0`, `total_warnings == 0`.
+- [x] Preserved the original logs and reran only the three affected decode-first configurations with the [overlap cancellation fix](patches/README.md#overlap-cancellation-fix). See [run provenance](experiments/formal_5080_analysis/run_provenance.json).
 
 ### Step 5: Archive Results to Git
 
 Commit and push lightweight artifacts (keep large raw `experiments/runs/` backed up locally on the GPU host):
 
-- [ ] `experiments/traces/warmup.*`, `experiments/traces/sanity_correctness.*`, `experiments/traces/mixed_rps{2,10,20}.*`, `experiments/traces/short_rps{2,10,20}.*`
-- [ ] `experiments/formal_5080_analysis/` (CSVs, `audit_report.json`, `summary.md`, `plots/*.png`)
-- [ ] `experiments/sanity_5080_analysis/` and `experiments/sanity_5080_runs/*/outputs.jsonl`
+- [x] `experiments/traces/warmup.*`, `experiments/traces/sanity_correctness.*`, `experiments/traces/mixed_rps{2,10,20}.*`, `experiments/traces/short_rps{2,10,20}.*`
+- [x] `experiments/formal_5080_analysis/` (CSVs, `audit_report.json`, `summary.md`, `plots/*.png`)
+- [x] `experiments/sanity_5080_analysis/` and `experiments/sanity_5080_runs/*/outputs.jsonl`
 
 ---
 

@@ -1,0 +1,20 @@
+{
+  "original_run_count": 93,
+  "reused_original_run_count": 90,
+  "replacement_run_ids": [
+    "mixed__rps20__decode_first__inst__rep1",
+    "mixed__rps20__decode_first__inst__rep2",
+    "mixed__rps20__decode_first__inst__rep3"
+  ],
+  "original_runs_dir": "experiments/runs",
+  "replacement_runs_dir": "experiments/formal_5080_control/decode_first_cancel_fix/runs",
+  "quota_patch_sha256": "509c4d6f005c09a081de60da6f06797dca0ad04e047d160d05e3b9247c2faeaf",
+  "overlap_cancel_fix_patch": "patches/overlap-cancel-fix.patch",
+  "overlap_cancel_fix_patch_sha256": "678d79f40cfc7cae97e80c3764dddb6a007f4080225ed00fab26108e00fae0fe",
+  "changed_behavior": "Defer release of in-flight canceled requests until the GPU batch completes.",
+  "comparison_controls": "Same Trace, overlap enabled, 120 s request timeout, and original serving settings.",
+  "team_benchmark_commit": "35ea469a1c772642df6ab87aee598a0fc5241779",
+  "minisgl_upstream_commit": "9a91cfafe754aa85daee49998176275667eb58f2",
+  "raw_output_location": "Paths refer to directories on the RTX 5080 experiment host.",
+  "gpu_replay_patch_sha256": "19278fbce590f6a6937bf92d605a2acabea9e00d818c84d7eae21fdbc4151bdc"
+}

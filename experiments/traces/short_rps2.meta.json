@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "workload": "short",
+  "seed": 11,
+  "tokenizer_mode": "hf_exact",
+  "tokenizer_path": "Qwen/Qwen3-0.6B",
+  "arrival_pattern": "poisson",
+  "arrival_rate_rps": 2.0,
+  "requested_num_requests": null,
+  "requested_duration_s": 60.0,
+  "num_requests": 116,
+  "duration_s": 59.970816,
+  "max_seq_len_override": 2048,
+  "safety_margin_tokens": 32,
+  "max_total_tokens_allowed": 2016,
+  "trace_file": "short_rps2.jsonl",
+  "sha256": "8320e35c9fa6c0538aaf65a9824f60c26a6b509f3175ba1afe5ead7d21907586",
+  "class_counts": {
+    "short": 116
+  },
+  "length_stats": {
+    "input_tokens": {
+      "min": 64,
+      "max": 127,
+      "mean": 94.293,
+      "total": 10938
+    },
+    "max_tokens": {
+      "min": 64,
+      "max": 192,
+      "mean": 123.828,
+      "total": 14364
+    },
+    "total_tokens": {
+      "min": 138,
+      "max": 311,
+      "mean": 218.121,
+      "total": 25302
+    },
+    "by_class": {
+      "short": {
+        "count": 116,
+        "input_tokens": {
+          "min": 64,
+          "max": 127,
+          "mean": 94.293,
+          "total": 10938
+        },
+        "max_tokens": {
+          "min": 64,
+          "max": 192,
+          "mean": 123.828,
+          "total": 14364
+        },
+        "total_tokens": {
+          "min": 138,
+          "max": 311,
+          "mean": 218.121,
+          "total": 25302
+        }
+      }
+    }
+  },
+  "config": {
+    "short_input_range": [
+      64,
+      128
+    ],
+    "long_input_range": [
+      1024,
+      1536
+    ],
+    "output_range": [
+      64,
+      192
+    ],
+    "long_ratio": 0.25,
+    "warmup_spacing_s": 0.2,
+    "warmup_max_tokens": 32,
+    "sanity_spacing_s": 0.1,
+    "sanity_max_tokens": 64
+  }
+}
