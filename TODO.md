@@ -2,10 +2,11 @@
 
 ## Completed Milestones
 
-- [x] Benchmark & evaluation pipeline (`benchmark/`, 26 unit/E2E tests, local web console, `README.md`, `README-TEAM.md`)
-- [x] Mini-SGLang `@ 9a91cfafe` quota scheduler & schema v1 server instrumentation patch (`patches/quota-scheduler.patch`)
+- [x] Benchmark & evaluation pipeline (`benchmark/`, 30 unit/E2E tests, local web console, `README.md`, `README-TEAM.md`)
+- [x] Mini-SGLang `@ 9a91cfafe` quota scheduler & schema v1 server instrumentation patch (`patches/quota-scheduler.patch`) plus overlap-cancellation resource-release fix (`patches/overlap-cancel-fix.patch`)
 - [x] RTX 5080 pilot & integration verification (`experiments/pilot_5080/`: 12 runs, 0 audit errors, 100% UID join, `--attention-backend fi --page-size 1` verified, `Qwen/Qwen3-0.6B` confirmed with ~65% P95 max-gap reduction at 20 RPS)
-- [x] Formal experiment configs added (`experiments/configs/sanity_5080.json`, `experiments/configs/formal_5080.json`)
+- [x] Formal 93-run RTX 5080 matrix & 5-policy sanity check completed and strict-audited (`93/93 valid`, `0 errors`, `0 warnings`; `experiments/formal_5080_analysis/`, `experiments/sanity_5080_analysis/`)
+- [x] Stage-4 diagnostics tooling & configs added (`benchmark/analyze_steps.py`, updated `benchmark/plot_results.py` with regenerated plots, `saturation_probe_5080.json`, `chunk256_5080.json`, `chunk2048_5080.json`)
 
 ---
 
@@ -116,10 +117,133 @@ Commit and push lightweight artifacts (keep large raw `experiments/runs/` backed
 
 ---
 
-## 2. Post-Run Analysis & Presentation / Report Plan (Target: 2026-12-03 Presentation)
+## 2. Stage-4 Follow-Up Runs & Diagnostics (Pre-Presentation Priority)
+
+> **GPU host prerequisite**: Confirm `$MINISGL_PATCHED` has **both** `patches/quota-scheduler.patch` and `patches/overlap-cancel-fix.patch` applied before running Steps A2–A3 (high-RPS saturation runs may trigger request timeouts and cancellations).
+
+### Step A1: Server-Side Step Diagnostics & SLO Goodput (~10 s, No GPU Execution)
+
+Extract measured-window `scheduler_step` statistics, joint TTFT + token-gap SLO Goodput (`--ttft-slo-ms 200.0 --gap-slo-ms 50.0`), and downsampled 1 s queue/batch time series from the 93-run formal archive (`experiments/runs/` overridden with the three repaired `Mixed @ 20 RPS` `decode_first` runs recorded in `experiments/formal_5080_analysis/run_provenance.json`):
+
+```bash
+# Unified run across all 93 formal runs (automatically plots time series at highest RPS per workload: rps=20)
+python -m benchmark.analyze_steps \
+  --runs-dir experiments/runs \
+  --override-runs-dir experiments/formal_5080_control/decode_first_cancel_fix/runs \
+  --output-dir experiments/formal_5080_steps \
+  --bucket-s 1.0 \
+  --ttft-slo-ms 200.0 \
+  --gap-slo-ms 50.0 \
+  --plots-dir experiments/formal_5080_steps/plots
+```
+
+> If the three repaired runs were already copied directly into `experiments/runs/`, omit `--override-runs-dir`.
+
+- [ ] Generate `experiments/formal_5080_steps/` (`step_diagnostics_per_run.csv`, `step_diagnostics_summary.csv`, `goodput_summary.csv`, `step_timeseries_*.csv`, and `plots/*.png`).
+
+### Step A2: Mixed High-Load Saturation Probe (~12 min GPU Execution)
+
+Generate higher-rate Mixed traces (`25, 30, 35, 40 req/s`) and run the 8-run probe (`prefill_first` vs. `quota K=1`, `max_extend_tokens=512`, `repeats=1`) to locate the throughput saturation knee:
+
+```bash
+TOK="$HOME/.cache/modelscope/models/Qwen--Qwen3-0.6B/snapshots/master"
+[ -d "$TOK" ] || TOK="Qwen/Qwen3-0.6B"
+
+for r in 25 30 35 40; do
+  python -m benchmark.generate_traces \
+    --workload mixed \
+    --arrival-rate-rps "$r" \
+    --duration-s 60 \
+    --seed 11 \
+    --tokenizer-path "$TOK" \
+    --output "experiments/traces/mixed_rps${r}.jsonl"
+done
+
+PYTHONPATH="$MINISGL_PATCHED/python" python -m benchmark.run_matrix \
+  --config experiments/configs/saturation_probe_5080.json \
+  --resume
+
+python -m benchmark.analyze \
+  --runs-dir experiments/saturation_probe_5080_runs \
+  --output-dir experiments/saturation_probe_5080_analysis \
+  --strict
+
+python -m benchmark.plot_results \
+  --analysis-dir experiments/saturation_probe_5080_analysis \
+  --output-dir experiments/saturation_probe_5080_analysis/plots
+
+python -m benchmark.analyze_steps \
+  --runs-dir experiments/saturation_probe_5080_runs \
+  --output-dir experiments/saturation_probe_5080_steps \
+  --bucket-s 1.0 \
+  --ttft-slo-ms 200.0 \
+  --gap-slo-ms 50.0 \
+  --plots-dir experiments/saturation_probe_5080_steps/plots
+```
+
+> **Follow-up note**: `N=1 < 3` warnings from `analyze --strict` are expected for this single-repeat probe (`total_errors == 0`). Once the saturation knee is identified from `experiments/saturation_probe_5080_analysis/summary.md` and `experiments/saturation_probe_5080_steps/`, select 2–3 key RPS tiers around the knee for a 3-repeat saturation confirmation matrix.
+
+- [ ] Generate `experiments/traces/mixed_rps{25,30,35,40}.jsonl` + `.meta.json`.
+- [ ] Run `saturation_probe_5080.json` (8/8 valid, `total_errors == 0`), strict-audit into `experiments/saturation_probe_5080_analysis/`, and extract queue/Goodput curves into `experiments/saturation_probe_5080_steps/`.
+
+### Step A3: Chunk Size × Quota Ablation (~40 min Total GPU Execution)
+
+Sweep `max_extend_tokens` across `{256, 2048}` at `Mixed @ 20 RPS` across `{prefill_first, quota K=1, K=2, K=4}` (`12 runs` each). Both configs reuse the already-frozen `experiments/traces/warmup.jsonl` and `experiments/traces/mixed_rps20.jsonl`, pairing directly with the `max_extend_tokens=512` baseline in `experiments/runs/`:
+
+```bash
+# Chunk = 256 (12 runs, ~20 min)
+PYTHONPATH="$MINISGL_PATCHED/python" python -m benchmark.run_matrix \
+  --config experiments/configs/chunk256_5080.json \
+  --resume
+
+python -m benchmark.analyze \
+  --runs-dir experiments/chunk256_5080_runs \
+  --output-dir experiments/chunk256_5080_analysis \
+  --strict
+
+python -m benchmark.plot_results \
+  --analysis-dir experiments/chunk256_5080_analysis \
+  --output-dir experiments/chunk256_5080_analysis/plots
+
+# Chunk = 2048 (12 runs, unchunked prefill, ~20 min)
+PYTHONPATH="$MINISGL_PATCHED/python" python -m benchmark.run_matrix \
+  --config experiments/configs/chunk2048_5080.json \
+  --resume
+
+python -m benchmark.analyze \
+  --runs-dir experiments/chunk2048_5080_runs \
+  --output-dir experiments/chunk2048_5080_analysis \
+  --strict
+
+python -m benchmark.plot_results \
+  --analysis-dir experiments/chunk2048_5080_analysis \
+  --output-dir experiments/chunk2048_5080_analysis/plots
+```
+
+- [ ] Complete `chunk256_5080.json` (12/12 valid) → `experiments/chunk256_5080_analysis/`.
+- [ ] Complete `chunk2048_5080.json` (12/12 valid) → `experiments/chunk2048_5080_analysis/`.
+
+### Step A4: Archive Lightweight Stage-4 Results
+
+Commit and push lightweight analysis/trace outputs (keep large raw `*_runs/` directories archived on the GPU host):
+
+- [ ] `experiments/formal_5080_steps/`
+- [ ] `experiments/saturation_probe_5080_analysis/`
+- [ ] `experiments/saturation_probe_5080_steps/`
+- [ ] `experiments/chunk256_5080_analysis/`
+- [ ] `experiments/chunk2048_5080_analysis/`
+- [ ] `experiments/traces/mixed_rps{25,30,35,40}.*`
+
+### Upstream Reference Verification Note
+
+- [ ] Verify exact upstream `sgl-project/mini-sglang` issue and PR numbers/titles (e.g., PR `#111`, Issue `#170` / `#171`) on GitHub and record verified citations in [patches/README.md](patches/README.md).
+
+---
+
+## 3. Post-Run Analysis & Presentation / Report Plan (Target: 2026-12-03 Presentation)
 
 - [ ] **Final audit & data review**: Verify all 5 policies across `Mixed` and `Short`, `short` vs. `long` stratification, instrumentation overhead (`overhead_summary.csv`), and scheduler diagnostics (`prefill_step_ratio`, `max_consecutive_prefills`, `fallback_steps`).
-- [ ] **Plot polish**: Fix any minor label overlap in `benchmark/plot_results.py` (e.g., low-RPS annotations in `tradeoff_*.png`) and regenerate final 300-DPI figures if needed.
+- [x] **Plot polish**: Updated `benchmark/plot_results.py` (log-scale outlier handling, collision-avoiding tradeoff labels, zoomed non-starving linear views, signed overhead labels centered at zero) and regenerated `experiments/formal_5080_analysis/plots/`.
 - [ ] **Optional stretch experiment (only if core runs finish early with time to spare)**:
   - Overlap scheduling ablation (`overlap_scheduling: false` vs. `true` at `Mixed @ 20 RPS`, no scheduler code changes needed).
 - [ ] **12/03 Presentation slides**:

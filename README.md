@@ -55,6 +55,9 @@ python -m benchmark.analyze --runs-dir experiments/runs --output-dir experiments
 
 # 4. Generate plots
 python -m benchmark.plot_results --analysis-dir experiments/analysis --output-dir experiments/analysis/plots
+
+# 5. Optional: extract measured-window scheduler_step time series and joint SLO Goodput
+python -m benchmark.analyze_steps --runs-dir experiments/runs --output-dir experiments/steps --plots-dir experiments/steps/plots
 ```
 
 Run local unit tests (no GPU required):
@@ -74,6 +77,7 @@ python -m unittest discover -s benchmark/tests -t . -v
 | **Input** | `<run_dir>/server_metrics.jsonl` | Server-side instrumentation log (`run_header`, `request_summary`, `scheduler_step`) written via `--metrics-output` |
 | **Output** | `experiments/runs/<run_id>/` | Per-run raw artifacts: `metadata.json`, `client_results.jsonl`, `server_metrics.jsonl`, `server.log` |
 | **Output** | `experiments/analysis/` | Aggregated outputs: `audit_report.json`, `per_run_metrics.csv`, `aggregated_metrics.csv`, `overhead_summary.csv`, `summary.md`, `plots/*.png` |
+| **Output** | `experiments/steps/` | Optional step-level diagnostics (`analyze_steps.py`): `step_diagnostics_{per_run,summary}.csv`, `goodput_summary.csv`, `step_timeseries_*.csv`, `plots/*.png` |
 
 ---
 
