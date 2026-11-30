@@ -139,7 +139,7 @@ python -m benchmark.analyze_steps \
 
 > If the three repaired runs were already copied directly into `experiments/runs/`, omit `--override-runs-dir`.
 
-- [ ] Generate `experiments/formal_5080_steps/` (`step_diagnostics_per_run.csv`, `step_diagnostics_summary.csv`, `goodput_summary.csv`, `step_timeseries_*.csv`, and `plots/*.png`).
+- [x] Generate `experiments/formal_5080_steps/` (`step_diagnostics_per_run.csv`, `step_diagnostics_summary.csv`, `goodput_summary.csv`, `step_timeseries_*.csv`, and `plots/*.png`).
 
 ### Step A2: Mixed High-Load Saturation Probe (~12 min GPU Execution)
 
@@ -183,8 +183,9 @@ python -m benchmark.analyze_steps \
 
 > **Follow-up note**: `N=1 < 3` warnings from `analyze --strict` are expected for this single-repeat probe (`total_errors == 0`). Once the saturation knee is identified from `experiments/saturation_probe_5080_analysis/summary.md` and `experiments/saturation_probe_5080_steps/`, select 2–3 key RPS tiers around the knee for a 3-repeat saturation confirmation matrix.
 
-- [ ] Generate `experiments/traces/mixed_rps{25,30,35,40}.jsonl` + `.meta.json`.
-- [ ] Run `saturation_probe_5080.json` (8/8 valid, `total_errors == 0`), strict-audit into `experiments/saturation_probe_5080_analysis/`, and extract queue/Goodput curves into `experiments/saturation_probe_5080_steps/`.
+- [x] Generate `experiments/traces/mixed_rps{25,30,35,40}.jsonl` + `.meta.json`.
+- [x] Run `saturation_probe_5080.json` (8/8 valid, `total_errors == 0`), strict-audit into `experiments/saturation_probe_5080_analysis/`, and extract queue/Goodput curves into `experiments/saturation_probe_5080_steps/`.
+- [x] Confirm the knee with three independent repeats per policy at 25 and 30 req/s (12/12 valid). See the [confirmation matrix](experiments/configs/saturation_confirmation_5080.json) and [Stage-4 summary](experiments/stage4_5080_summary/README.md).
 
 ### Step A3: Chunk Size × Quota Ablation (~40 min Total GPU Execution)
 
@@ -220,19 +221,19 @@ python -m benchmark.plot_results \
   --output-dir experiments/chunk2048_5080_analysis/plots
 ```
 
-- [ ] Complete `chunk256_5080.json` (12/12 valid) → `experiments/chunk256_5080_analysis/`.
-- [ ] Complete `chunk2048_5080.json` (12/12 valid) → `experiments/chunk2048_5080_analysis/`.
+- [x] Complete `chunk256_5080.json` (12/12 valid) → `experiments/chunk256_5080_analysis/`.
+- [x] Complete `chunk2048_5080.json` (12/12 valid) → `experiments/chunk2048_5080_analysis/`.
 
 ### Step A4: Archive Lightweight Stage-4 Results
 
 Commit and push lightweight analysis/trace outputs (keep large raw `*_runs/` directories archived on the GPU host):
 
-- [ ] `experiments/formal_5080_steps/`
-- [ ] `experiments/saturation_probe_5080_analysis/`
-- [ ] `experiments/saturation_probe_5080_steps/`
-- [ ] `experiments/chunk256_5080_analysis/`
-- [ ] `experiments/chunk2048_5080_analysis/`
-- [ ] `experiments/traces/mixed_rps{25,30,35,40}.*`
+- [x] `experiments/formal_5080_steps/`
+- [x] `experiments/saturation_probe_5080_analysis/`
+- [x] `experiments/saturation_probe_5080_steps/`
+- [x] `experiments/chunk256_5080_analysis/`
+- [x] `experiments/chunk2048_5080_analysis/`
+- [x] `experiments/traces/mixed_rps{25,30,35,40}.*`
 
 ### Upstream Reference Verification Note
 

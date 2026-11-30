@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "runs_dir": "experiments/saturation_probe_5080_runs",
+  "total_runs_discovered": 8,
+  "valid_runs": 8,
+  "total_errors": 0,
+  "total_warnings": 8,
+  "strict_passed": true,
+  "runs": [
+    {
+      "run_id": "mixed__rps25__prefill_first__inst__rep1",
+      "run_dir": "experiments/saturation_probe_5080_runs/mixed__rps25__prefill_first__inst__rep1",
+      "valid": true,
+      "instrumented": true,
+      "policy_label": "prefill_first",
+      "workload": "mixed",
+      "arrival_rate_rps": 25.0,
+      "trace_sha256": "4534fdac4c325dc8184d0942d4d7005478b706382efef862ce980aeebc7c335b",
+      "max_cached_tokens": 7,
+      "num_cache_polluted": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "run_id": "mixed__rps25__quota_k1__inst__rep1",
+      "run_dir": "experiments/saturation_probe_5080_runs/mixed__rps25__quota_k1__inst__rep1",
+      "valid": true,
+      "instrumented": true,
+      "policy_label": "quota_k1",
+      "workload": "mixed",
+      "arrival_rate_rps": 25.0,
+      "trace_sha256": "4534fdac4c325dc8184d0942d4d7005478b706382efef862ce980aeebc7c335b",
+      "max_cached_tokens": 7,
+      "num_cache_polluted": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "run_id": "mixed__rps30__prefill_first__inst__rep1",
+      "run_dir": "experiments/saturation_probe_5080_runs/mixed__rps30__prefill_first__inst__rep1",
+      "valid": true,
+      "instrumented": true,
+      "policy_label": "prefill_first",
+      "workload": "mixed",
+      "arrival_rate_rps": 30.0,
+      "trace_sha256": "eaba7d276bce5dc683ed24a9085b6d4217fe59a28ca11fa2745251b465225a53",
+      "max_cached_tokens": 7,
+      "num_cache_polluted": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "run_id": "mixed__rps30__quota_k1__inst__rep1",
+      "run_dir": "experiments/saturation_probe_5080_runs/mixed__rps30__quota_k1__inst__rep1",
+      "valid": true,
+      "instrumented": true,
+      "policy_label": "quota_k1",
+      "workload": "mixed",
+      "arrival_rate_rps": 30.0,
+      "trace_sha256": "eaba7d276bce5dc683ed24a9085b6d4217fe59a28ca11fa2745251b465225a53",
+      "max_cached_tokens": 7,
+      "num_cache_polluted": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "run_id": "mixed__rps35__prefill_first__inst__rep1",
+      "run_dir": "experiments/saturation_probe_5080_runs/mixed__rps35__prefill_first__inst__rep1",
+      "valid": true,
+      "instrumented": true,
+      "policy_label": "prefill_first",
+      "workload": "mixed",
+      "arrival_rate_rps": 35.0,
+      "trace_sha256": "f308e3d5e92cbb248afd437851c0e49450a4204cef29dcd3767b3b6ee36c1677",
+      "max_cached_tokens": 7,
+      "num_cache_polluted": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "run_id": "mixed__rps35__quota_k1__inst__rep1",
+      "run_dir": "experiments/saturation_probe_5080_runs/mixed__rps35__quota_k1__inst__rep1",
+      "valid": true,
+      "instrumented": true,
+      "policy_label": "quota_k1",
+      "workload": "mixed",
+      "arrival_rate_rps": 35.0,
+      "trace_sha256": "f308e3d5e92cbb248afd437851c0e49450a4204cef29dcd3767b3b6ee36c1677",
+      "max_cached_tokens": 7,
+      "num_cache_polluted": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "run_id": "mixed__rps40__prefill_first__inst__rep1",
+      "run_dir": "experiments/saturation_probe_5080_runs/mixed__rps40__prefill_first__inst__rep1",
+      "valid": true,
+      "instrumented": true,
+      "policy_label": "prefill_first",
+      "workload": "mixed",
+      "arrival_rate_rps": 40.0,
+      "trace_sha256": "ddf7cd8691b508dbecd472eec98682009ff21082c98c4915ef493336655a446c",
+      "max_cached_tokens": 7,
+      "num_cache_polluted": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "run_id": "mixed__rps40__quota_k1__inst__rep1",
+      "run_dir": "experiments/saturation_probe_5080_runs/mixed__rps40__quota_k1__inst__rep1",
+      "valid": true,
+      "instrumented": true,
+      "policy_label": "quota_k1",
+      "workload": "mixed",
+      "arrival_rate_rps": 40.0,
+      "trace_sha256": "ddf7cd8691b508dbecd472eec98682009ff21082c98c4915ef493336655a446c",
+      "max_cached_tokens": 7,
+      "num_cache_polluted": 0,
+      "errors": [],
+      "warnings": []
+    }
+  ],
+  "group_errors": [],
+  "group_warnings": [
+    {
+      "group": "mixed/rps=25.0/prefill_first/inst=True",
+      "message": "Only 1 valid runs in group (< 3 repeats)"
+    },
+    {
+      "group": "mixed/rps=25.0/quota_k1/inst=True",
+      "message": "Only 1 valid runs in group (< 3 repeats)"
+    },
+    {
+      "group": "mixed/rps=30.0/prefill_first/inst=True",
+      "message": "Only 1 valid runs in group (< 3 repeats)"
+    },
+    {
+      "group": "mixed/rps=30.0/quota_k1/inst=True",
+      "message": "Only 1 valid runs in group (< 3 repeats)"
+    },
+    {
+      "group": "mixed/rps=35.0/prefill_first/inst=True",
+      "message": "Only 1 valid runs in group (< 3 repeats)"
+    },
+    {
+      "group": "mixed/rps=35.0/quota_k1/inst=True",
+      "message": "Only 1 valid runs in group (< 3 repeats)"
+    },
+    {
+      "group": "mixed/rps=40.0/prefill_first/inst=True",
+      "message": "Only 1 valid runs in group (< 3 repeats)"
+    },
+    {
+      "group": "mixed/rps=40.0/quota_k1/inst=True",
+      "message": "Only 1 valid runs in group (< 3 repeats)"
+    }
+  ]
+}
