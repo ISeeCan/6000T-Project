@@ -16,5 +16,6 @@
   "team_benchmark_commit": "35ea469a1c772642df6ab87aee598a0fc5241779",
   "minisgl_upstream_commit": "9a91cfafe754aa85daee49998176275667eb58f2",
   "raw_output_location": "Paths refer to directories on the RTX 5080 experiment host.",
+  "gpu_replay_patch": "patches/provenance/overlap-cancel-fix-gpu-replay.patch",
   "gpu_replay_patch_sha256": "19278fbce590f6a6937bf92d605a2acabea9e00d818c84d7eae21fdbc4151bdc"
 }
